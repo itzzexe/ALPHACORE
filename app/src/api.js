@@ -98,6 +98,14 @@ import * as BoardPack from './boardpack.js';
 import * as Insider from './insider.js';
 import * as SelfImprove from './selfimprove.js';
 import * as Deputy from './deputy.js';
+import * as Desk from './desk.js';
+import * as Mail from './mail.js';
+import * as Calls from './calls.js';
+import * as Agenda from './agenda.js';
+import * as Papers from './papers.js';
+import * as Play from './play.js';
+import * as Surf from './surf.js';
+import { seeNotices } from './notices.js';
 import * as Control from './control.js';
 import * as Institution from './institution.js';
 import * as Globe from './globe.js';
@@ -176,7 +184,7 @@ import {
 import {
   chatOverview, messages as chatMessages, post as chatPost, markRead as chatMarkRead,
   openDm as chatOpenDm, react as chatReact, editMessage as chatEdit, pin as chatPin,
-  deleteMessage as chatDelete, search as chatSearch,
+  deleteMessage as chatDelete, search as chatSearch, enter as chatEnter, enterMessage as chatEnterMessage,
 } from './chat.js';
 import {
   METHODS, DEPARTMENTS as CYCLE_DEPARTMENTS, createWorkstream, listWorkstreams, getWorkstream,
@@ -1319,20 +1327,21 @@ const routes = [
 
   // --- The floor: humans and AI employees in the same rooms ---
   ['GET', /^\/api\/chat$/, (_p, _b, url) => chatOverview(url.searchParams.get('actor'))],
+  // Every one of these asks first whether the room is the caller's to be in: a direct conversation is not the company's.
   ['GET', /^\/api\/chat\/(\d+)$/, ([id], _b, url) => ({
-    channel: one('SELECT * FROM chat_channels WHERE id = ?', Number(id)),
+    channel: one('SELECT * FROM chat_channels WHERE id = ?', chatEnter(id, url.searchParams.get('actor'))),
     messages: chatMessages(Number(id), { since: Number(url.searchParams.get('since') || 0) }),
   })],
   ['POST', /^\/api\/chat\/(\d+)$/, ([id], body) => chatPost({
-    channelId: Number(id), body: need(body, 'body'), parentId: body.parentId || null, actor: need(body, 'actor'),
+    channelId: chatEnter(id, need(body, 'actor')), body: need(body, 'body'), parentId: body.parentId || null, actor: need(body, 'actor'),
   })],
-  ['POST', /^\/api\/chat\/(\d+)\/read$/, ([id], body) => chatMarkRead(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/chat\/(\d+)\/read$/, ([id], body) => chatMarkRead(chatEnter(id, need(body, 'actor')), { actor: need(body, 'actor') })],
   ['POST', /^\/api\/chat\/dm$/, (_p, body) => chatOpenDm(need(body, 'actor'), need(body, 'with'))],
-  ['POST', /^\/api\/chat\/msg\/(\d+)\/react$/, ([id], body) => chatReact(Number(id), { emoji: need(body, 'emoji'), actor: need(body, 'actor') })],
-  ['POST', /^\/api\/chat\/msg\/(\d+)\/edit$/, ([id], body) => { chatEdit(Number(id), { body: need(body, 'body'), actor: need(body, 'actor') }); return { ok: true }; }],
-  ['POST', /^\/api\/chat\/msg\/(\d+)\/pin$/, ([id], body) => chatPin(Number(id), { actor: need(body, 'actor') })],
-  ['POST', /^\/api\/chat\/msg\/(\d+)\/delete$/, ([id], body, _u, user) => { chatDelete(Number(id), { actor: need(body, 'actor'), isOwner: Boolean(user?.isOwner) }); return { ok: true }; }],
-  ['GET', /^\/api\/chat\/search$/, (_p, _b, url) => chatSearch(url.searchParams.get('q') || '')],
+  ['POST', /^\/api\/chat\/msg\/(\d+)\/react$/, ([id], body) => chatReact(chatEnterMessage(id, need(body, 'actor')), { emoji: need(body, 'emoji'), actor: need(body, 'actor') })],
+  ['POST', /^\/api\/chat\/msg\/(\d+)\/edit$/, ([id], body) => { chatEdit(chatEnterMessage(id, need(body, 'actor')), { body: need(body, 'body'), actor: need(body, 'actor') }); return { ok: true }; }],
+  ['POST', /^\/api\/chat\/msg\/(\d+)\/pin$/, ([id], body) => chatPin(chatEnterMessage(id, need(body, 'actor')), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/chat\/msg\/(\d+)\/delete$/, ([id], body, _u, user) => { chatDelete(chatEnterMessage(id, need(body, 'actor')), { actor: need(body, 'actor'), isOwner: Boolean(user?.isOwner) }); return { ok: true }; }],
+  ['GET', /^\/api\/chat\/search$/, (_p, _b, url) => chatSearch(url.searchParams.get('q') || '', { me: url.searchParams.get('actor') })],
 
   // --- The iteration engine: workstreams, the universal auditor, sprints ---
   ['GET', /^\/api\/workstreams$/, () => ({ methods: METHODS, departments: CYCLE_DEPARTMENTS, workstreams: listWorkstreams() })],
@@ -2569,6 +2578,68 @@ const routes = [
   ['POST', /^\/api\/selfimprove\/rewrite\/(\d+)$/, (p, body, _u, user) => SelfImprove.decideRewrite({ id: Number(p[0]), verdict: need(body, 'verdict'), actor: `human:${user.username}` })],
   ['POST', /^\/api\/selfimprove\/version\/(\d+)\/revert$/, (p, _b, _u, user) => SelfImprove.revertVersion({ id: Number(p[0]), actor: `human:${user.username}` })],
   ['POST', /^\/api\/selfimprove\/mode$/, (_p, body, _u, user) => SelfImprove.setMode({ mode: need(body, 'mode'), actor: `human:${user.username}` })],
+  // --- The desk: mail, calls, calendar, files, games. Everything here is the caller's own; no permission opens somebody else's. ---
+  ['GET', /^\/api\/desk$/, (_p, _b, _u, user) => Desk.overview({ user })],
+  ['POST', /^\/api\/desk\/prefs$/, (_p, body, _u, user) => Desk.setPrefs({ user, patch: body })],
+  ['POST', /^\/api\/desk\/notices\/seen$/, (_p, body, _u, user) => seeNotices(user, body.id || null)],
+  ['GET', /^\/api\/desk\/settings$/, () => Desk.settings()],
+  ['POST', /^\/api\/desk\/settings$/, (_p, body, _u, user) => Desk.setSettings({ body, actor: `human:${user.username}` })],
+  ['POST', /^\/api\/desk\/outside$/, (_p, body, _u, user) => { const a = { on: Boolean(body.on), actor: `human:${user.username}` }; if (need(body, 'what') === 'mail') Mail.setOutside(a); else Surf.setOn(a); return Desk.settings(); }],
+  ['POST', /^\/api\/desk\/assist$/, async (_p, body, _u, user) => Desk.assist({ user, kind: need(body, 'kind'), text: body.text, wish: body.wish })],
+
+  ['GET', /^\/api\/mail$/, (_p, _b, url, user) => { const g = (k) => url.searchParams.get(k); return Mail.overview({ user, folder: g('folder') || 'inbox', term: g('q') || '', accountId: g('account'), before: g('before') }); }],
+  ['GET', /^\/api\/mail\/contacts$/, (_p, _b, _u, user) => Mail.contacts(user)],
+  ['POST', /^\/api\/mail\/sync$/, async (_p, _b, _u, user) => Mail.syncMine(user)],
+  ['POST', /^\/api\/mail\/send$/, async (_p, body, _u, user) => Mail.send({ user, body })],
+  ['POST', /^\/api\/mail\/draft$/, (_p, body, _u, user) => Mail.saveDraft({ user, body })],
+  ['POST', /^\/api\/mail\/accounts$/, async (_p, body, _u, user) => Mail.addAccount({ user, body })],
+  ['POST', /^\/api\/mail\/accounts\/(\d+)$/, (p, body, _u, user) => (body.remove ? Mail.removeAccount({ user, id: p[0] }) : Mail.editAccount({ user, id: p[0], body }))],
+  ['GET', /^\/api\/mail\/(\d+)$/, (p, _b, _u, user) => Mail.readOne({ user, id: p[0] })],
+  ['GET', /^\/api\/mail\/(\d+)\/files\/(\d+)$/, (p, _b, _u, user) => { const f = Mail.attachment({ user, id: p[0], index: p[1] }); return { __raw: { contentType: 'application/octet-stream', filename: f.name, body: f.data } }; }],
+  ['POST', /^\/api\/mail\/(\d+)\/flag$/, (p, body, _u, user) => Mail.flag({ user, id: p[0], patch: body })],
+  ['POST', /^\/api\/mail\/(\d+)\/move$/, (p, body, _u, user) => Mail.move({ user, id: p[0], folder: need(body, 'folder') })],
+  ['POST', /^\/api\/mail\/(\d+)\/remove$/, (p, _b, _u, user) => Mail.remove({ user, id: p[0] })],
+
+  ['GET', /^\/api\/calls$/, (_p, _b, _u, user) => Calls.overview({ user })],
+  ['GET', /^\/api\/calls\/ice$/, (_p, _b, url, user) => Calls.iceServers({ host: url.searchParams.get('host'), who: user.username })],
+  ['POST', /^\/api\/calls$/, (_p, body, _u, user) => Calls.createRoom({ user, title: body.title, to: body.to || [], guests: Boolean(body.guests), kind: body.kind || null, video: body.video !== false })],
+  ['POST', /^\/api\/calls\/([a-z0-9]{10})\/invite$/, (p, body, _u, user) => Calls.invite({ user, room: p[0], to: need(body, 'to') })],
+  ['POST', /^\/api\/calls\/([a-z0-9]{10})\/link$/, (p, _b, _u, user) => Calls.guestLink({ user, room: p[0] })],
+  ['POST', /^\/api\/calls\/([a-z0-9]{10})\/end$/, (p, _b, _u, user) => Calls.endRoom({ user, room: p[0] })],
+
+  ['GET', /^\/api\/agenda$/, (_p, _b, url, user) => Agenda.range({ user, from: url.searchParams.get('from'), to: url.searchParams.get('to') })],
+  ['POST', /^\/api\/agenda$/, (_p, body, _u, user) => Agenda.create({ user, body })],
+  ['POST', /^\/api\/agenda\/(\d+)$/, (p, body, _u, user) => Agenda.edit({ user, id: p[0], body })],
+  ['POST', /^\/api\/agenda\/(\d+)\/cancel$/, (p, _b, _u, user) => Agenda.cancel({ user, id: p[0] })],
+  ['POST', /^\/api\/agenda\/(\d+)\/answer$/, (p, body, _u, user) => Agenda.reply({ user, id: p[0], answer: need(body, 'answer') })],
+
+  ['GET', /^\/api\/papers$/, (_p, _b, url, user) => Papers.list({ user, kind: url.searchParams.get('kind'), term: url.searchParams.get('q') || '', trashed: url.searchParams.get('bin') === '1' })],
+  ['POST', /^\/api\/papers$/, (_p, body, _u, user) => Papers.create({ user, kind: need(body, 'kind'), title: body.title, body: body.body ?? null })],
+  ['GET', /^\/api\/papers\/sources$/, (_p, _b, _u, user) => Papers.sources({ user })],
+  ['GET', /^\/api\/papers\/sources\/([a-z]+)$/, (p, _b, _u, user) => Papers.source({ user, id: p[0] })],
+  ['GET', /^\/api\/papers\/(\d+)$/, (p, _b, _u, user) => Papers.read({ user, id: p[0] })],
+  ['POST', /^\/api\/papers\/(\d+)$/, (p, body, _u, user) => Papers.save({ user, id: p[0], body: body.body, title: body.title, version: need(body, 'version') })],
+  ['GET', /^\/api\/papers\/(\d+)\/versions$/, (p, _b, _u, user) => Papers.versions({ user, id: p[0] })],
+  ['POST', /^\/api\/papers\/(\d+)\/restore$/, (p, body, _u, user) => Papers.restore({ user, id: p[0], versionId: need(body, 'versionId') })],
+  ['POST', /^\/api\/papers\/(\d+)\/share$/, (p, body, _u, user) => Papers.share({ user, id: p[0], username: need(body, 'username'), access: need(body, 'access') })],
+  ['POST', /^\/api\/papers\/(\d+)\/bin$/, (p, body, _u, user) => Papers.trash({ user, id: p[0], back: Boolean(body.back) })],
+  ['POST', /^\/api\/papers\/(\d+)\/destroy$/, (p, _b, _u, user) => Papers.destroy({ user, id: p[0] })],
+
+  ['GET', /^\/api\/play$/, (_p, _b, _u, user) => Play.overview({ user })],
+  ['POST', /^\/api\/play\/score$/, (_p, body, _u, user) => Play.score({ user, game: need(body, 'game'), points: body.points })],
+  ['POST', /^\/api\/play\/chess$/, (_p, body, _u, user) => Play.challenge({ user, to: need(body, 'to') })],
+  ['GET', /^\/api\/play\/chess\/(\d+)$/, (p, _b, _u, user) => Play.match({ user, id: p[0] })],
+  ['POST', /^\/api\/play\/chess\/(\d+)\/answer$/, (p, body, _u, user) => Play.answer({ user, id: p[0], yes: Boolean(body.yes) })],
+  ['POST', /^\/api\/play\/chess\/(\d+)\/move$/, (p, body, _u, user) => Play.move({ user, id: p[0], text: need(body, 'text') })],
+  ['POST', /^\/api\/play\/chess\/(\d+)\/resign$/, (p, _b, _u, user) => Play.resign({ user, id: p[0] })],
+
+  ['GET', /^\/api\/surf$/, (_p, _b, _u, user) => Surf.overview({ user })],
+  ['POST', /^\/api\/surf\/marks$/, (_p, body, _u, user) => (body.remove ? Surf.unmark({ user, id: body.remove }) : Surf.mark({ user, title: body.title, url: need(body, 'url') }))],
+  ['GET', /^\/api\/surf\/downloads\/([\w-]+)$/, (p, _b, _u, user) => { const f = Surf.download({ user, id: p[0] }); return { __raw: { contentType: 'application/octet-stream', filename: f.name, body: f.data } }; }],
+  ['POST', /^\/api\/surf\/downloads\/([\w-]+)\/remove$/, (p, _b, _u, user) => Surf.dropDownload({ user, id: p[0] })],
+  ['POST', /^\/api\/surf\/give$/, async (_p, body, _u, user) => Surf.give({ user, files: body.files })],
+  ['POST', /^\/api\/surf\/forget$/, async (_p, _b, _u, user) => Surf.forget({ user })],
+
   // --- The deputy: a colleague you talk to. Everything here is the speaker's own; there is no reading somebody else's. ---
   ['GET', /^\/api\/deputy$/, (_p, _b, _u, user) => Deputy.state({ user })],
   ['GET', /^\/api\/deputy\/since$/, (_p, _b, url, user) => Deputy.since({ user, after: url.searchParams.get('after') })],
@@ -2907,6 +2978,10 @@ function permFor(m, path) {
   // Insider risk is not under *.view: alerts about colleagues are the security team's to read.
   if (path.startsWith('/api/insider')) return m === 'GET' ? 'insider.watch' : 'insider.manage';
   if (path.startsWith('/api/selfimprove')) return m === 'GET' ? 'selfimprove.view' : 'selfimprove.manage';
+  // A person's own desk. Turning on the lines to the outside is somebody else's decision.
+  if (path === '/api/desk/settings' || path === '/api/desk/outside') return 'desk.manage';
+  if (path.startsWith('/api/surf')) return 'surf.use';
+  if (/^\/api\/(desk|mail|calls|agenda|papers|play)(\/|$)/.test(path)) return m === 'GET' ? 'desk.view' : 'desk.use';
   // Talking to the deputy is one power; what it then does is checked again, act by act, as the speaker.
   if (path.startsWith('/api/deputy')) return m === 'GET' ? 'deputy.view' : 'deputy.use';
   // How much the company does by itself is the owner's to say, as each of the switches behind the dial already is.
@@ -3264,6 +3339,9 @@ export async function invoke({ method, path, body = {}, user }) {
 }
 Deputy.wire({ invoke, operations, permFor });
 
+/** A header holds Latin letters only; a file called «عقد.pdf» keeps its name in the second form. */
+const disposition = (name) => { const s = String(name); return `attachment; filename="${s.replace(/[^\x20-\x7e]|["\\]/g, '_')}"${/^[\x20-\x7e]*$/.test(s) ? '' : `; filename*=UTF-8''${encodeURIComponent(s)}`}`; };
+
 const SHARED_TTL = { '/api/stats': 5000, '/api/map': 10_000 };
 const sharedCache = new Map();
 
@@ -3272,6 +3350,12 @@ export async function handleApi(req, res, url, body, user) {
   if (perm && !hasPerm(user, perm)) {
     res.writeHead(403, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: `permission required: ${perm}` }));
+    return true;
+  }
+  // A desk belongs to a person. Software holding a key has none, however wide its scopes.
+  if (user.isKey && /^\/api\/(desk|mail|calls|agenda|papers|play|surf)(\/|$)/.test(url.pathname)) {
+    res.writeHead(403, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'a desk belongs to a person, and an API key is not one' }));
     return true;
   }
   // Identity is never client-supplied: the session decides who acted.
@@ -3315,7 +3399,7 @@ export async function handleApi(req, res, url, body, user) {
       if (result?.__raw) {
         res.writeHead(200, {
           'content-type': result.__raw.contentType,
-          'content-disposition': `attachment; filename="${result.__raw.filename}"`,
+          'content-disposition': disposition(result.__raw.filename),
         });
         res.end(result.__raw.body);
         return true;

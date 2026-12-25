@@ -253,6 +253,14 @@ export async function pushToPermitted(perm, message) {
   return { sent, tried: allowed.length };
 }
 
+/** Push to one person's own devices. Not chained: that somebody was rung is their business, not the record's. */
+export async function pushToUser(username, message) {
+  if (!getSetting('VAPID_PUBLIC') || String(getSetting('PUSH_ENABLED') ?? 'true') === 'false') return { sent: 0 };
+  const subs = q('SELECT s.* FROM push_subscriptions s JOIN users u ON u.id = s.user_id WHERE u.username = ? AND s.retired_at IS NULL', username);
+  const results = await Promise.all(subs.map((s) => deliver(s, message)));
+  return { sent: results.filter((r) => r.ok).length };
+}
+
 export function pushOverview() {
   const rows = q(`SELECT p.*, u.username FROM push_subscriptions p
                   LEFT JOIN users u ON u.id = p.user_id ORDER BY p.id DESC`);

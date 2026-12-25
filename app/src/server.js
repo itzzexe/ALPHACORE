@@ -26,9 +26,14 @@ import { syncDataRuns } from './data.js';
 import { syncIntel } from './intel.js';
 import { seedVendors, seedPeople } from './corporate.js';
 import {
-  seedAdmin, login, logout, userForToken, changeOwnPassword,
+  seedAdmin, login, logout, userForToken, changeOwnPassword, lockSession, unlockSession,
   SecondFactorRequired, TooManyAttempts,
 } from './auth.js';
+import { mailTick } from './mail.js';
+import { guestPass, iceServers, sweepRooms } from './calls.js';
+import { handleSurf, surfTick, stopAll as stopBrowsers } from './surf.js';
+import { agendaTick } from './agenda.js';
+import { startStun } from './stun.js';
 import { seedRisks, syncTasks, ruleRiskReviews } from './pm.js';
 import { advanceJourneys } from './journey.js';
 import { syncOutreachDrafts, ruleStaleRelations } from './relations.js';
@@ -74,7 +79,7 @@ import { rebuildGraph } from './graph.js';
 import { syncSkills, harvestProposals, inviteProposals } from './skills.js';
 import { revenueTick, sourceFromIntel } from './revenue.js';
 import { handleMcp } from './mcp.js';
-import { handleUpgrade, liveTick } from './live.js';
+import { handleUpgrade, liveTick, dropToken } from './live.js';
 // The platform: many companies, a programmatic surface, installable
 // departments, and the rhythm that runs all of it without somebody present.
 import { superviseTenants, collectUsage, stopAll as stopTenants } from './tenants.js';
@@ -470,6 +475,12 @@ setInterval(() => { try { expirySweep(); } catch { /* logged via audit on succes
 setInterval(() => { try { contractExpirySweep(); } catch { /* best effort */ } }, 60 * 60 * 1000).unref?.();
 setInterval(() => { try { certificateExpirySweep(); } catch { /* best effort */ } }, 60 * 60 * 1000).unref?.();
 
+// The desk: letters in, reminders out, and browsers nobody came back to.
+setInterval(() => { try { mailTick(); agendaTick(); surfTick(); } catch { /* next minute */ } }, 60_000).unref?.();
+try { sweepRooms(); } catch { /* the rooms read as they were left */ }
+if (Number(getSetting('STUN_PORT'))) startStun(Number(getSetting('STUN_PORT')));
+for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, () => { stopBrowsers().catch(() => { /* exiting */ }); });
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -483,6 +494,17 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.woff2': 'font/woff2',
 };
+
+// Thirty knocks a minute from one address: plenty for a family on one line, useless for guessing keys.
+const knocks = new Map();
+function knock(ip) {
+  const now = Math.floor(Date.now() / 60_000);
+  if (knocks.size > 5000) knocks.clear();
+  const k = knocks.get(ip);
+  const n = k?.at === now ? k.n + 1 : 1;
+  knocks.set(ip, { at: now, n });
+  return n <= 30;
+}
 
 const publicDir = path.join(ROOT, 'public');
 
@@ -713,6 +735,23 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return send(e.status || 500, { error: e.status ? e.message : 'something went wrong' }); }
     }
 
+    // Somebody outside who was sent a link to one call. The link's key is the
+    // credential; what it buys is a name in that call's waiting room.
+    if (url.pathname.startsWith('/join-api/')) {
+      const send = (status, obj) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+      if (!knock(callerIp(req))) return send(429, { error: 'too many tries — wait a minute' });
+      try {
+        if (url.pathname === '/join-api/knock' && req.method === 'POST') {
+          let raw = '';
+          for await (const c of req) { raw += c; if (raw.length > 4000) return send(413, { error: 'too large' }); }
+          const b = JSON.parse(raw || '{}');
+          const pass = guestPass({ room: b.room, key: b.key, name: b.name });
+          return send(200, { ...pass, ...iceServers({ host: req.headers.host, who: 'guest' }) });
+        }
+        return send(404, { error: 'no such page' });
+      } catch (e) { return send(e.status || 400, { error: e.status ? e.message : 'that was not understood' }); }
+    }
+
     if (url.pathname.startsWith('/verify/') && req.method === 'GET') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
       res.end(verifyPage(decodeURIComponent(url.pathname.slice('/verify/'.length))));
@@ -786,7 +825,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
       if (url.pathname === '/api/auth/logout' && req.method === 'POST') {
-        if (token) logout(token);
+        if (token) { dropToken(token); logout(token); }
         return json(200, { ok: true });
       }
 
@@ -807,6 +846,13 @@ const server = http.createServer(async (req, res) => {
       }
       if (!user) return json(401, { error: 'authentication required' });
       if (url.pathname === '/api/auth/me') return json(200, { user });
+      // A locked screen is locked here, not only drawn over there: until the
+      // password comes, this session is answered nothing about the company.
+      if (url.pathname === '/api/auth/lock' && req.method === 'POST' && !user.isKey) { dropToken(token); return json(200, lockSession(token)); }
+      if (url.pathname === '/api/auth/unlock' && req.method === 'POST' && !user.isKey) {
+        try { return json(200, unlockSession(token, body?.password, { ip: callerIp(req) })); } catch (e) { return json(e instanceof TooManyAttempts ? 429 : 401, { error: e.message }); }
+      }
+      if (user.locked) return json(423, { error: 'the screen is locked', locked: true });
 
       // An account still carrying its generated password can do exactly two
       // things: look at itself, and replace that password. Enforced here rather
@@ -856,7 +902,9 @@ const server = http.createServer(async (req, res) => {
 // Live presence: the chain is the event source, so the feed can never invent an
 // event that did not happen.
 server.on('upgrade', (req, socket, head) => {
-  if (new URL(req.url, 'http://localhost').pathname === '/live') handleUpgrade(req, socket, head);
+  const at = new URL(req.url, 'http://localhost').pathname;
+  if (at === '/live') handleUpgrade(req, socket, head);
+  else if (at === '/surf') handleSurf(req, socket, head).catch(() => socket.destroy());
   else socket.destroy();
 });
 setInterval(() => { try { liveTick(); } catch { /* a dropped socket costs a nicety, never a fact */ } }, 1500).unref?.();

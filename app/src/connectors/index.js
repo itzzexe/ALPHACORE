@@ -29,9 +29,11 @@ import webread from './webread.js';
 import sanctions from './sanctions.js';
 import whatsapp from './whatsapp.js';
 import opendata from './opendata.js';
+import mailbox from './mailbox.js';
+import surf from './surf.js';
 
 export const DRIVERS = Object.fromEntries(
-  [gmail, gcalendar, github, slack, telegram, x, linkedin, stripe, notion, http, marketdata, newsfeeds, broker, modelhub, webread, sanctions, whatsapp, opendata, goldfeed].map((d) => [d.id, d]),
+  [gmail, gcalendar, github, slack, telegram, x, linkedin, stripe, notion, http, marketdata, newsfeeds, broker, modelhub, webread, sanctions, whatsapp, opendata, goldfeed, mailbox, surf].map((d) => [d.id, d]),
 );
 
 const parse = (s, f) => { try { return s ? JSON.parse(s) : f; } catch { return f; } };

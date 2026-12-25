@@ -5828,6 +5828,181 @@ CREATE TABLE IF NOT EXISTS org_kits (
 );
 `);
 
+// The desktop: mail, calls, the calendar, papers, browsing and games.
+db.exec(`
+-- Said to one person. The notifications table is the company's; this is theirs.
+CREATE TABLE IF NOT EXISTS desk_notices (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  source      TEXT NOT NULL,                          -- mail|calls|agenda|papers|play|chat
+  title       TEXT NOT NULL,
+  body        TEXT,
+  href        TEXT,
+  seen        INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS desk_notices_user ON desk_notices (username, seen, id);
+
+CREATE TABLE IF NOT EXISTS desk_prefs (
+  username    TEXT PRIMARY KEY,
+  prefs       TEXT NOT NULL DEFAULT '{}',
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS mail_accounts (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  address     TEXT NOT NULL,
+  name        TEXT,
+  login       TEXT NOT NULL,
+  imap_host   TEXT NOT NULL,
+  smtp_host   TEXT NOT NULL,
+  smtp_port   INTEGER NOT NULL DEFAULT 465,
+  secret_name TEXT,
+  signature   TEXT,
+  marks       TEXT NOT NULL DEFAULT '{}',             -- per folder: { validity, last }
+  state       TEXT NOT NULL DEFAULT 'ok',             -- ok|failing
+  error       TEXT,
+  synced_at   TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (username, address)
+);
+-- One row per person per message: my copy of what you sent me is mine to
+-- delete. Bodies are sealed under the master key; what a list needs is not.
+CREATE TABLE IF NOT EXISTS mail_messages (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  account_id  INTEGER,                                -- null: mail inside the company
+  folder      TEXT NOT NULL DEFAULT 'inbox',          -- inbox|sent|drafts|archive|trash
+  uid         INTEGER,
+  message_id  TEXT,
+  thread      TEXT,
+  from_name   TEXT,
+  from_addr   TEXT,
+  rcpt_to     TEXT NOT NULL DEFAULT '[]',
+  rcpt_cc     TEXT NOT NULL DEFAULT '[]',
+  subject     TEXT NOT NULL DEFAULT '',
+  snippet     TEXT,
+  body        TEXT,                                   -- sealed JSON { text, html }
+  files       TEXT NOT NULL DEFAULT '[]',             -- [{ name, mime, bytes, stored }]
+  seen        INTEGER NOT NULL DEFAULT 0,
+  starred     INTEGER NOT NULL DEFAULT 0,
+  verdict     TEXT,                                   -- sent|dry|paper|internal|gated
+  sent_at     TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (account_id, username, folder, uid)
+);
+CREATE INDEX IF NOT EXISTS mail_messages_box ON mail_messages (username, folder, sent_at);
+CREATE INDEX IF NOT EXISTS mail_messages_thread ON mail_messages (username, thread);
+
+CREATE TABLE IF NOT EXISTS call_rooms (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  code        TEXT NOT NULL UNIQUE,
+  title       TEXT NOT NULL,
+  kind        TEXT NOT NULL DEFAULT 'room',           -- direct|room
+  invited     TEXT NOT NULL DEFAULT '[]',             -- usernames
+  guest_hash  TEXT,                                   -- set: outsiders may knock with the link
+  state       TEXT NOT NULL DEFAULT 'open',           -- open|ended
+  created_by  TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  ended_at    TEXT
+);
+CREATE TABLE IF NOT EXISTS call_visits (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_id     INTEGER NOT NULL REFERENCES call_rooms(id),
+  who         TEXT NOT NULL,
+  guest       INTEGER NOT NULL DEFAULT 0,
+  joined_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  left_at     TEXT
+);
+
+CREATE TABLE IF NOT EXISTS agenda_events (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner       TEXT NOT NULL,
+  title       TEXT NOT NULL,
+  place       TEXT,
+  notes       TEXT,
+  starts_at   TEXT NOT NULL,                          -- UTC, ISO
+  ends_at     TEXT NOT NULL,
+  all_day     INTEGER NOT NULL DEFAULT 0,
+  repeats     TEXT NOT NULL DEFAULT 'none',           -- none|daily|weekly|monthly
+  remind_min  INTEGER,
+  reminded    TEXT,                                   -- the occurrence last announced
+  room_code   TEXT,
+  state       TEXT NOT NULL DEFAULT 'on',             -- on|cancelled
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS agenda_guests (
+  event_id    INTEGER NOT NULL REFERENCES agenda_events(id),
+  username    TEXT NOT NULL,
+  answer      TEXT NOT NULL DEFAULT 'waiting',        -- waiting|yes|no|maybe
+  PRIMARY KEY (event_id, username)
+);
+
+CREATE TABLE IF NOT EXISTS papers (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner       TEXT NOT NULL,
+  kind        TEXT NOT NULL,                          -- note|doc|sheet|deck|image|vector|dash
+  title       TEXT NOT NULL,
+  body        TEXT,                                   -- sealed
+  version     INTEGER NOT NULL DEFAULT 1,
+  edited_by   TEXT NOT NULL,
+  trashed     INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS paper_shares (
+  paper_id    INTEGER NOT NULL REFERENCES papers(id),
+  username    TEXT NOT NULL,                          -- or * for everybody
+  can_edit    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (paper_id, username)
+);
+CREATE TABLE IF NOT EXISTS paper_versions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  paper_id    INTEGER NOT NULL REFERENCES papers(id),
+  version     INTEGER NOT NULL,
+  title       TEXT NOT NULL,
+  body        TEXT,
+  edited_by   TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- A site opened, once per site per sitting: the name of the place, not the page.
+CREATE TABLE IF NOT EXISTS surf_visits (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  host        TEXT NOT NULL,
+  verdict     TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS surf_marks (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  title       TEXT NOT NULL,
+  url         TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (username, url)
+);
+
+CREATE TABLE IF NOT EXISTS play_scores (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  game        TEXT NOT NULL,
+  username    TEXT NOT NULL,
+  score       INTEGER NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS play_scores_game ON play_scores (game, score);
+CREATE TABLE IF NOT EXISTS play_matches (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  white       TEXT NOT NULL,
+  black       TEXT NOT NULL,
+  moves       TEXT NOT NULL DEFAULT '[]',
+  state       TEXT NOT NULL DEFAULT 'offered',        -- offered|playing|white|black|draw|declined
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+try { db.exec('ALTER TABLE sessions ADD COLUMN locked INTEGER NOT NULL DEFAULT 0'); } catch { /* column exists */ }
+
 // Indexes for the questions the clocks ask every few seconds. Without them a
 // production database with fourteen thousand runs and twenty thousand notices
 // answered each one by reading the whole table, and the clocks between them

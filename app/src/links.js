@@ -600,6 +600,21 @@ export function sectionCatalog() {
     S('atlas', 'Market atlas', 'exec', '#/market-atlas', n('SELECT COUNT(*) AS n FROM atlas_shortlist'), 'Where to go next: every economy ranked on the World Bank\'s own figures with the weights you choose, and the shortlist you are deciding on'),
     S('naming', 'Naming studio', 'marketing', '#/naming', n('SELECT COUNT(*) AS n FROM naming_checks'), 'Whether a name is still free — eight domain zones, the GitHub handle, the npm package — checked and kept side by side'),
     S('equity', 'Cap table', 'capital', '#/equity', n('SELECT COUNT(*) AS n FROM eq_holders'), 'Who owns the company: shares as ledger rows, options that vest by the calendar, SAFEs, and what a round or an exit does to each holder'),
+    // The desk: what a person would otherwise open another program for. The counts are totals; whose they are is nobody's business here.
+    S('desktop', 'Desktop', 'exec', '#/desktop', n('SELECT COUNT(*) AS n FROM desk_prefs'), 'Your own computer inside the company: windows, a dock, widgets and every program, in one tab — and a lock the server keeps'),
+    S('mail', 'Mail', 'talent', '#/mail', n('SELECT COUNT(*) AS n FROM mail_messages'), 'Letters between colleagues with nothing to set up, and your own mailbox outside — read, written and answered here, sealed on disk'),
+    S('calls', 'Calls', 'talent', '#/calls', n('SELECT COUNT(*) AS n FROM call_rooms'), 'Voice, video and a shared screen with colleagues, and with anybody you send a link — browser to browser, never through this server'),
+    S('agenda', 'My calendar', 'talent', '#/agenda', n("SELECT COUNT(*) AS n FROM agenda_events WHERE state = 'on'"), 'Your days: your events and invitations beside the meetings, tasks and leave the company already knows about'),
+    S('surf', 'Web browser', 'world', '#/surf', n('SELECT COUNT(*) AS n FROM surf_marks'), 'A real browser on the company\'s server, drawn in a window here: any site, WhatsApp Web included, with every site asked for at the gate'),
+    S('papers', 'My files', 'data', '#/papers', n('SELECT COUNT(*) AS n FROM papers WHERE trashed = 0'), 'Everything you made — documents, sheets, slides, pictures, drawings, dashboards — shared with whom you choose, with its history'),
+    S('writer', 'Writer', 'build', '#/writer', n("SELECT COUNT(*) AS n FROM papers WHERE kind = 'doc' AND trashed = 0"), 'Documents: styles, tables, pictures, track of versions, and help with a sentence. Opens and saves Word files'),
+    S('sheets', 'Sheets', 'data', '#/sheets', n("SELECT COUNT(*) AS n FROM papers WHERE kind = 'sheet' AND trashed = 0"), 'Spreadsheets with formulas, charts and filters. Opens and saves Excel files'),
+    S('slides', 'Slides', 'build', '#/slides', n("SELECT COUNT(*) AS n FROM papers WHERE kind = 'deck' AND trashed = 0"), 'Presentations: design, notes, a presenter\'s view. Opens and saves PowerPoint files'),
+    S('photo', 'Photo editor', 'build', '#/photo', n("SELECT COUNT(*) AS n FROM papers WHERE kind = 'image' AND trashed = 0"), 'Pictures in layers: brushes, selections, masks, text, adjustments and filters'),
+    S('draw', 'Vector drawing', 'build', '#/draw', n("SELECT COUNT(*) AS n FROM papers WHERE kind = 'vector' AND trashed = 0"), 'Logos, diagrams and artwork that stay sharp at any size: paths, shapes, gradients, alignment. Opens and saves SVG'),
+    S('bi', 'Dashboards', 'data', '#/bi', n("SELECT COUNT(*) AS n FROM papers WHERE kind = 'dash' AND trashed = 0"), 'Charts and figures from the company\'s own tables, a sheet or a file, that filter one another'),
+    S('play', 'Break room', 'talent', '#/play', n('SELECT COUNT(*) AS n FROM play_scores'), 'Six small games, a table of the best scores, and chess against the computer or a colleague'),
+    S('tools', 'Toolbox', 'engine', '#/tools', n("SELECT COUNT(*) AS n FROM papers WHERE title LIKE 'Whiteboard%'"), 'A calculator, a converter, world clocks, timers, a whiteboard, a player, a recorder, a camera, passwords and QR codes'),
     S('deputy', 'Deputy', 'exec', '#/deputy', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done'"), 'A colleague you talk to or type to: it looks things up, acts with your own permissions, writes reports, and asks before anything that does not come back'),
     S('control', 'Control room', 'govern', '#/control', n("SELECT COUNT(*) AS n FROM ctl_findings WHERE state = 'open'"), 'Every rule the record must obey, checked every five minutes; what fails climbs until it is put right. One dial for how much runs by itself'),
     S('institution', 'Institution kits', 'talent', '#/institution', n('SELECT COUNT(*) AS n FROM org_kits'), 'The units, posts, leave types, first policies and first tasks of a ministry, a hospital, a school, a bank or a company — seen first, then applied'),
@@ -753,6 +768,13 @@ export const CORES = [
 ];
 
 export const SURFACES = [
+  {
+    id: 'desk',
+    core: 'core1',
+    label: 'My desk',
+    hint: 'What you would open another program for: letters, calls, files, the web — and a game at lunch.',
+    departments: ['desktop', 'mail', 'calls', 'agenda', 'surf', 'papers', 'writer', 'sheets', 'slides', 'photo', 'draw', 'bi', 'tools', 'play'],
+  },
   {
     id: 'ask',
     core: 'core1',
@@ -1636,6 +1658,15 @@ export function relationshipMatrix() {
     edge('atlas', 'globe', 'shortlisted markets are drawn on the globe', n('SELECT COUNT(*) AS n FROM atlas_shortlist'), '#/globe'),
     edge('naming', 'livedata', 'domains, handles and packages are checked through live data', n("SELECT COUNT(*) AS n FROM od_cache WHERE source IN ('domain','handle')"), '#/livedata'),
     edge('equity', 'audit', 'every issue, grant, exercise and cancellation is on the chain', n("SELECT COUNT(*) AS n FROM audit_log WHERE action >= 'equity.' AND action < 'equity/'"), '#/audit'),
+    edge('mail', 'egress', 'a letter to the outside passes the gate in its sender\'s name', n("SELECT COUNT(*) AS n FROM egress_log WHERE connector = 'mailbox'"), '#/egress'),
+    edge('surf', 'egress', 'every site is asked for at the gate before it opens', n("SELECT COUNT(*) AS n FROM egress_log WHERE connector = 'surf'"), '#/egress'),
+    edge('agenda', 'calls', 'an event brings its own call with it', n('SELECT COUNT(*) AS n FROM agenda_events WHERE room_code IS NOT NULL'), '#/calls'),
+    edge('meetings', 'agenda', 'the company\'s meetings appear in the calendars of who is in them', n("SELECT COUNT(*) AS n FROM mtg_participant p JOIN hr_employee e ON e.id = p.employee_id JOIN users u ON u.person_id = e.person_id"), '#/agenda'),
+    edge('tasks', 'agenda', 'a due task is on its owner\'s day', n('SELECT COUNT(*) AS n FROM tasks t JOIN users u ON t.assignee_id = u.username WHERE t.due_date IS NOT NULL'), '#/agenda'),
+    edge('calls', 'minutes', 'a recorded call can go to the minute-taker', n("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'calls.recording_started'"), '#/minutes'),
+    ...[['writer', 'doc'], ['sheets', 'sheet'], ['slides', 'deck'], ['photo', 'image'], ['draw', 'vector'], ['bi', 'dash']].map(([id, k]) => edge(id, 'papers', 'what it makes is kept in My files', n(`SELECT COUNT(*) AS n FROM papers WHERE kind = '${k}'`), '#/papers')),
+    edge('tools', 'papers', 'a whiteboard is kept in My files', n("SELECT COUNT(*) AS n FROM papers WHERE title LIKE 'Whiteboard%'"), '#/papers'),
+    ...[['mail', 'letters'], ['calls', 'missed calls'], ['agenda', 'reminders'], ['papers', 'shared files'], ['play', 'challenges'], ['chat', 'private messages']].map(([id, what]) => edge(id, 'desktop', `${what} are told to the person they are for`, n(`SELECT COUNT(*) AS n FROM desk_notices WHERE source = '${id}'`), '#/desktop')),
     edge('deputy', 'crew', 'hands work to staff when told to', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done' AND path LIKE '/api/crew/%'"), '#/crew'),
     edge('deputy', 'tasks', 'opens tasks from a sentence', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done' AND path LIKE '/api/tasks%'"), '#/tasks'),
     edge('deputy', 'approvals', 'reads out what waits and carries the answer', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done' AND (title LIKE 'Approve:%' OR title LIKE 'الموافقة على:%')"), '#/approvals', 'review'),
@@ -1833,7 +1864,7 @@ export function relationshipMatrix() {
 const SUBJECT_SECTION = {
   forgeProject: 'forge', forgeCommand: 'forge', fleetServer: 'servers', deployTarget: 'deploys', monitor: 'monitors',
   engReview: 'reviews', ghRepo: 'github', appBuild: 'appbuilder',
-  crewAssignment: 'crew', crewPlan: 'crew', deputy: 'deputy', control: 'control', finding: 'control', orgKit: 'institution',
+  crewAssignment: 'crew', crewPlan: 'crew', deputy: 'deputy', mail: 'mail', call: 'calls', agenda: 'agenda', paper: 'papers', surf: 'surf', control: 'control', finding: 'control', orgKit: 'institution',
   run: 'runs', ticket: 'support', incident: 'incidents', decision: 'decisions', task: 'tasks',
   product: 'products', campaign: 'marketing', customer: 'customers', intelQuery: 'intel',
   intelRecord: 'intel', segment: 'segments', dataset: 'data', archiveItem: 'archive',
@@ -1849,7 +1880,7 @@ const SUBJECT_SECTION = {
   request: 'requests', journey: 'journeys', system: 'settings',
 };
 const ACTION_SECTION = {
-  forge: 'forge', sites: 'sites', servers: 'servers', deploy: 'deploys', monitor: 'monitors', crew: 'crew', deputy: 'deputy', control: 'control', institution: 'institution',
+  forge: 'forge', sites: 'sites', servers: 'servers', deploy: 'deploys', monitor: 'monitors', crew: 'crew', deputy: 'deputy', desk: 'desktop', mail: 'mail', calls: 'calls', agenda: 'agenda', papers: 'papers', surf: 'surf', control: 'control', institution: 'institution',
   eng: 'reviews', github: 'github', appbuild: 'appbuilder',
   auth: 'users', server: 'settings', settings: 'settings', security: 'security',
   lab: 'lab', pmo: 'pmo', ir: 'ir', board: 'board', comms: 'comms', brand: 'brand',

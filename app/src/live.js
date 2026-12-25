@@ -10,81 +10,53 @@
 // looking at what, and when an employee starts or finishes a piece of work.
 // Nothing here is authoritative — the database is. A dropped socket costs a
 // nicety, never a fact.
-import { createHash } from 'node:crypto';
 import { q, one } from './db.js';
 import { userForToken } from './auth.js';
+import { accept, refuseUpgrade } from './ws.js';
 
-const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const clients = new Set();
 let lastSeq = 0;
 
-/** RFC 6455 frame, server → client, text, unmasked, no fragmentation. */
-function frame(payload) {
-  const data = Buffer.from(payload, 'utf8');
-  const len = data.length;
-  let head;
-  if (len < 126) {
-    head = Buffer.alloc(2);
-    head[1] = len;
-  } else if (len < 65536) {
-    head = Buffer.alloc(4);
-    head[1] = 126;
-    head.writeUInt16BE(len, 2);
-  } else {
-    head = Buffer.alloc(10);
-    head[1] = 127;
-    head.writeBigUInt64BE(BigInt(len), 2);
-  }
-  head[0] = 0x81; // FIN + text
-  return Buffer.concat([head, data]);
-}
+const send = (client, obj) => client.conn?.send(obj);
 
-/** Client → server frames are masked; we only need to read close and pings. */
-function readFrame(buf) {
-  if (buf.length < 2) return null;
-  const opcode = buf[0] & 0x0f;
-  const masked = Boolean(buf[1] & 0x80);
-  let len = buf[1] & 0x7f;
-  let offset = 2;
-  if (len === 126) { len = buf.readUInt16BE(2); offset = 4; }
-  else if (len === 127) { len = Number(buf.readBigUInt64BE(2)); offset = 10; }
-  const mask = masked ? buf.subarray(offset, offset + 4) : null;
-  if (masked) offset += 4;
-  const data = buf.subarray(offset, offset + len);
-  if (mask) for (let i = 0; i < data.length; i++) data[i] ^= mask[i % 4];
-  return { opcode, text: data.toString('utf8') };
-}
+/** Guests are let into one call. The company's feed is not theirs to hear. */
+const staff = () => [...clients].filter((c) => !c.guest);
 
-const send = (client, obj) => {
-  try { client.socket.write(frame(JSON.stringify(obj))); }
-  catch { drop(client); }
-};
+// Other modules speak over the same socket (calls do); each registers a type.
+const listeners = new Map();
+const goneHooks = [];
+let guestFor = () => null;
+export const onLive = (type, fn) => listeners.set(type, fn);
+export const onGone = (fn) => goneHooks.push(fn);
+export const admitGuests = (fn) => { guestFor = fn; };
 
-function drop(client) {
-  clients.delete(client);
-  try { client.socket.destroy(); } catch { /* already gone */ }
-  broadcastPresence();
+/** Say something to one person, on every screen they have open. Returns how many heard. */
+export function sendTo(username, obj) {
+  const mine = staff().filter((c) => c.username === username);
+  for (const c of mine) send(c, obj);
+  return mine.length;
 }
+export const isHere = (username) => staff().some((c) => c.username === username);
 
 /** Who is here and what they are looking at. */
 function presence() {
   const seen = new Map();
-  for (const c of clients) {
+  for (const c of staff()) {
     const key = `${c.kind}:${c.who}`;
-    const at = seen.get(key) || { who: c.who, kind: c.kind, pages: new Set() };
+    const at = seen.get(key) || { who: c.who, username: c.username, kind: c.kind, pages: new Set() };
     if (c.page) at.pages.add(c.page);
     seen.set(key, at);
   }
-  return [...seen.values()].map((x) => ({ who: x.who, kind: x.kind, pages: [...x.pages] }));
+  return [...seen.values()].map((x) => ({ who: x.who, username: x.username, kind: x.kind, pages: [...x.pages] }));
 }
 
 function broadcastPresence() {
   const who = presence();
-  for (const c of clients) send(c, { type: 'presence', who });
+  for (const c of staff()) send(c, { type: 'presence', who });
 }
 
 export function broadcast(obj) {
-  for (const c of clients) send(c, obj);
+  for (const c of staff()) send(c, obj);
 }
 
 /** Upgrade an HTTP request into a socket, once it proves who it is. */
@@ -92,38 +64,32 @@ export function handleUpgrade(req, socket, head) {
   const url = new URL(req.url, 'http://localhost');
   const token = url.searchParams.get('token');
   const user = token ? userForToken(token) : null;
-  if (!user) {
-    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-    socket.destroy();
-    return;
-  }
-  const key = req.headers['sec-websocket-key'];
-  const accept = createHash('sha1').update(key + GUID).digest('base64');
-  socket.write([
-    'HTTP/1.1 101 Switching Protocols',
-    'Upgrade: websocket',
-    'Connection: Upgrade',
-    `Sec-WebSocket-Accept: ${accept}`,
-    '\r\n',
-  ].join('\r\n'));
-  socket.setNoDelay(true);
+  const guest = user ? null : guestFor(url.searchParams.get('guest'));
+  if ((!user && !guest) || user?.locked) return refuseUpgrade(socket);
 
-  const client = { socket, who: user.display_name || user.username, kind: 'human', page: null };
+  const client = {
+    user, guest, token, username: user?.username || null,
+    who: user ? user.displayName || user.username : guest.name, kind: user ? 'human' : 'guest', page: null,
+  };
+  client.conn = accept(req, socket, head, {
+    onText(text) {
+      const msg = JSON.parse(text);
+      if (msg.type === 'at' && !guest) { client.page = String(msg.page || '').slice(0, 60); broadcastPresence(); return; }
+      if (guest && msg.type !== 'call') return;
+      // A socket outlives the click that opened it: signing out, locking or
+      // losing a permission has to reach the line that is already open.
+      if (user) { client.user = userForToken(token); if (!client.user || client.user.locked) { client.conn.close(); return; } }
+      listeners.get(msg.type)?.(client, msg);
+    },
+    onClose() {
+      clients.delete(client);
+      for (const fn of goneHooks) { try { fn(client); } catch { /* the rest still hear it */ } }
+      broadcastPresence();
+    },
+  });
   clients.add(client);
 
-  socket.on('data', (buf) => {
-    const f = readFrame(buf);
-    if (!f) return;
-    if (f.opcode === 0x8) return drop(client);           // close
-    if (f.opcode === 0x9) return socket.write(Buffer.from([0x8a, 0x00])); // ping → pong
-    try {
-      const msg = JSON.parse(f.text);
-      if (msg.type === 'at') { client.page = msg.page; broadcastPresence(); }
-    } catch { /* not our message */ }
-  });
-  socket.on('error', () => drop(client));
-  socket.on('close', () => { clients.delete(client); broadcastPresence(); });
-
+  if (guest) { send(client, { type: 'hello', you: client.who }); listeners.get('call')?.(client, { type: 'call', op: 'knock' }); return; }
   // Say hello with enough state that the page does not need a first fetch.
   send(client, {
     type: 'hello',
@@ -134,13 +100,16 @@ export function handleUpgrade(req, socket, head) {
   broadcastPresence();
 }
 
+/** Locking or signing out ends the open lines too. */
+export function dropToken(token) { for (const c of [...clients]) if (c.token === token) c.conn.close(); }
+
 /**
  * The chain is the event source: anything worth telling anyone about was
  * written there first. Reading forward from the last sequence number means the
  * feed can never invent an event that did not happen.
  */
 export function liveTick() {
-  if (!clients.size) {
+  if (!staff().length) {
     lastSeq = one('SELECT seq FROM audit_log ORDER BY seq DESC LIMIT 1')?.seq || lastSeq;
     return 0;
   }
@@ -154,4 +123,4 @@ export function liveTick() {
   return rows.length;
 }
 
-export const liveStats = () => ({ connected: clients.size, watching: presence(), tip: lastSeq });
+export const liveStats = () => ({ connected: staff().length, watching: presence(), tip: lastSeq });

@@ -15,6 +15,7 @@
 import { q, one, exec } from './db.js';
 import { audit } from './audit.js';
 import { notify } from './notify.js';
+import { tell } from './notices.js';
 import { enqueueRun } from './workflow.js';
 import { DIVISIONS, sectionCatalog } from './links.js';
 import { openPii } from './erasure.js';
@@ -202,8 +203,34 @@ export function ensureChannels() {
   for (const d of DIVISIONS) add(`div-${d.id}`, d.label.toLowerCase(), `${d.label} division`, 'division', d.id);
 }
 
+/**
+ * Whose room it is. A direct conversation belongs to the people in it and to
+ * nobody else — not a colleague who guesses its number, not the owner.
+ */
+export function mayEnter(channelId, me) {
+  const c = one('SELECT id, kind FROM chat_channels WHERE id = ?', Number(channelId));
+  return Boolean(c) && (c.kind !== 'dm' || Boolean(one('SELECT 1 AS x FROM chat_members WHERE channel_id = ? AND member_id = ?', c.id, me)));
+}
+/** Refuses the same way for a room that is private and one that does not exist: which it was is nobody's business. */
+export function enter(channelId, me) {
+  if (!mayEnter(channelId, me)) { const e = new Error('no such channel'); e.status = 404; throw e; }
+  return Number(channelId);
+}
+export function enterMessage(messageId, me) {
+  enter(one('SELECT channel_id FROM chat_messages WHERE id = ?', Number(messageId))?.channel_id ?? 0, me);
+  return Number(messageId);
+}
+const MINE = "(c.kind != 'dm' OR EXISTS (SELECT 1 FROM chat_members mm WHERE mm.channel_id = c.id AND mm.member_id = ?))";
+
 export function listChannels(me) {
-  return q("SELECT * FROM chat_channels WHERE archived = 0 ORDER BY kind = 'dm', id").map((c) => {
+  return q(`SELECT c.* FROM chat_channels c WHERE archived = 0 AND ${MINE} ORDER BY kind = 'dm', id`, me).map((c) => {
+    if (c.kind === 'dm') {
+      // Named when it was opened, after the person it was opened to — so the
+      // other side saw their own name on it.
+      const other = one('SELECT member_id FROM chat_members WHERE channel_id = ? AND member_id != ?', c.id, me)?.member_id;
+      if (other) c.name = other.startsWith('human:') ? one('SELECT display_name FROM users WHERE username = ?', other.slice(6))?.display_name || other.slice(6) : other;
+      c.with = other || null;
+    }
     const last = one('SELECT id, body, author_id, created_at FROM chat_messages WHERE channel_id = ? AND state != \'deleted\' ORDER BY id DESC LIMIT 1', c.id);
     const seen = one('SELECT last_seen FROM chat_reads WHERE channel_id = ? AND member_id = ?', c.id, me)?.last_seen || 0;
     return {
@@ -280,8 +307,15 @@ export function post({ channelId, body, parentId = null, actor, authorKind = 'hu
   const id = lastId();
   audit({ actorType: authorKind === 'human' ? 'human' : 'agent', actorId: actor, action: 'chat.posted', subjectType: 'chat', subjectId: id, payload: { channelId, mentions, chars: text.length } });
 
+  // The notifications page is read by the whole company, so nothing said in a
+  // private conversation goes there: the other person is told, and nobody else.
+  const direct = one("SELECT 1 AS x FROM chat_channels WHERE id = ? AND kind = 'dm'", channelId);
+  if (direct) {
+    const from = actor.startsWith('human:') ? one('SELECT display_name FROM users WHERE username = ?', actor.slice(6))?.display_name || actor.slice(6) : actor;
+    for (const m of q("SELECT member_id FROM chat_members WHERE channel_id = ? AND member_id != ? AND member_id LIKE 'human:%'", channelId, actor)) tell(m.member_id.slice(6), { source: 'chat', title: from, body: text, href: `#/chat?channel=${channelId}` });
+  }
   for (const m of mentions) {
-    if (m.startsWith('human:') && m !== actor) {
+    if (!direct && m.startsWith('human:') && m !== actor) {
       notify({ level: 'info', source: 'chat', message: `${actor} mentioned you: ${text.slice(0, 120)}`, subjectType: 'chat', subjectId: id });
     }
   }
@@ -563,10 +597,10 @@ export function markRead(channelId, { actor }) {
   return { lastSeen: last };
 }
 
-export function search(term, { limit = 40 } = {}) {
+export function search(term, { me, limit = 40 } = {}) {
   const t = `%${clean(term)}%`;
   return q(`SELECT m.*, c.name AS channel FROM chat_messages m JOIN chat_channels c ON c.id = m.channel_id
-            WHERE m.state != 'deleted' AND m.body LIKE ? ORDER BY m.id DESC LIMIT ?`, t, limit);
+            WHERE m.state != 'deleted' AND m.body LIKE ? AND ${MINE} ORDER BY m.id DESC LIMIT ?`, t, me || '', limit);
 }
 
 /** Everything a human needs to open the room: channels, roster, catalogue. */

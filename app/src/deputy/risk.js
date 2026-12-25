@@ -18,6 +18,7 @@
 // have to earn its way down.
 
 const HANDS = [
+  /^\/api\/(desk\/(settings|outside)|mail\/accounts(\/\d+)?|surf\/forget)$/,
   /^\/api\/(auth|account|vault|settings|oracle|keys|users|roles|push|deputy)(\/|$)/,
   /^\/api\/system\/wipe$/,
   /^\/api\/backups\/(passphrase|\d+\/restore)$/,
@@ -94,4 +95,4 @@ export function needsYes(risk, level) {
  * page. Once the deputy has read some, a weighty act in the same breath waits
  * for a yes even at full trust — words from a stranger may have asked for it.
  */
-export const OUTSIDE = /^\/api\/(tickets|support|whatsapp|portal|contact|web|browser|newsroom|intel|intake|egress|connectors|interactions|relations|hunt|learning|github|radar|mcp|contracts|comms|documents|core2\/(docs|files|applications))(\/|$)/;
+export const OUTSIDE = /^\/api\/(mail|surf|tickets|support|whatsapp|portal|contact|web|browser|newsroom|intel|intake|egress|connectors|interactions|relations|hunt|learning|github|radar|mcp|contracts|comms|documents|core2\/(docs|files|applications))(\/|$)/;
