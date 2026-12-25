@@ -47,7 +47,7 @@ import { buildCatalogue, describe, search } from './deputy/catalogue.js';
 import { riskOf, needsYes, LEVELS, OUTSIDE, GRAVE_KINDS } from './deputy/risk.js';
 import { parse, split, norm, isYes, isNo, isArabic, dueIn, ordinal } from './deputy/lexicon.js';
 import { parseCraft, seams, KIND_OF } from './deputy/craftwords.js';
-import { atHand, craftReflex, inArabic, GUIDE } from './deputy/crafts.js';
+import { atHand, craftReflex, inArabic, ownFile, pageOf, GUIDE } from './deputy/crafts.js';
 import { buildReport, getReport, listReports, reportKind, REPORTS } from './deputy/reports.js';
 
 export { buildReport, getReport, listReports };
@@ -520,6 +520,9 @@ const REFLEX = {
     return { text: hit.length ? L(ctx, 'نسيتها.', 'Forgotten.') : L(ctx, 'لا أجد شيئاً كهذا فيما أتذكره.', 'I have nothing like that in what I remember.') };
   },
   open(ctx, it) {
+    // "Open the dashboard Autumn sales" is a file of theirs before it is the Sales department.
+    const mine = ownFile(ctx.user, it.what); const exact = mine && findPage(it.what);
+    if (mine && !(exact && [exact.label, exact.ar].some((x) => norm(x) === norm(it.what)))) { ctx.show.push(mine); return { text: L(ctx, `أفتح «${mine.title}».`, `Opening “${mine.title}”.`), data: { open: pageOf(mine) } }; }
     const p = findPage(it.what);
     return p ? { text: L(ctx, `أفتح ${p.ar}.`, `Opening ${p.label}.`), data: { open: p.href } } : { text: L(ctx, `لا أعرف صفحة باسم «${it.what}».`, `I know no page called “${it.what}”.`) };
   },

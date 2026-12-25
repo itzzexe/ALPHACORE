@@ -31,7 +31,7 @@ function pick(system, prompt) {
   // so mock can restate them faithfully — it just cannot add judgement.
   if (task.includes('[MKT-BRIEF]')) {
     let sig = [];
-    try { sig = JSON.parse(((prompt || '').match(/SIGNALS_JSON: (\[[\s\S]*?\])\n/) || [])[1] || '[]'); } catch { sig = []; }
+    try { sig = JSON.parse((task.match(/SIGNALS_JSON: (\[[\s\S]*?\])\n/) || [])[1] || '[]'); } catch { sig = []; }
     const stance = (l) => (/buy/.test(l) ? 'bullish' : /sell/.test(l) ? 'bearish' : 'neutral');
     return {
       summary: `[mock] ${sig.length} symbols scored by the deterministic model. No analyst model is connected, so this restates the numbers without judgement — connect the local model or a provider key for a written view.`,

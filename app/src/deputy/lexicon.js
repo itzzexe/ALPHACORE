@@ -39,7 +39,7 @@ export const INTENTS = [
   { id: 'dial', re: re('(?:شغل|فعل|اوقف|وقف|عطل|حول|turn|switch|set|stop|start|enable|disable)(?: علي| on| off| the| full| fully| complete)*(?: وضع)? ?(?:ال)?(?:اتمته|تشغيل الالي|الوضع الالي|طيار الالي|autopilot|automation|automatic mode)(?<rest>.*)$'), slot: true },
   { id: 'dial', re: re('(?:اوقف|وقف|عطل) (?:كل شي|كل الالات|الالات|الوكلاء|كل الوكلاء)$|(?:stop|halt|pause) (?:everything|(?:all )?(?:the )?(?:machines|agents))$') },
   { id: 'check', re: re('(?:افحص|دقق|شيك|راجع)(?: لي)? (?:النظام|الاخطاء|كل شي|كل شيء|الشركه|الموسسه|السجلات)|(?:check|audit|inspect|scan) (?:the )?(?:system|everything|company|records|for (?:errors|mistakes))|(?:هل )?(?:اكو|يوجد|هناك) (?:اخطاء|خطا|مشاكل)|(?:any|are there) (?:any )?(?:errors|mistakes|problems)') },
-  { id: 'report', re: re('(?:سوي|سولي|اعطني|انطيني|اعمل|اصدر|جهز|اكتب|طلع|هات|حضر|give me|make|write|prepare|issue|generate|produce|create)?(?: لي| me)?(?: ال| an?| the)? ?(?:تقرير|تقريرا|report)(?: (?:عن|حول|ل|on|about|for|of))?(?<what>.*)$|(?:give me|make|write|prepare|issue|generate|produce|create)(?: me)?(?: an?| the)? (?<what2>[a-z ]{3,30}) report$'), slot: true },
+  { id: 'report', re: re('(?:سوي|سولي|اعطني|انطيني|اعمل|اصدر|جهز|اكتب|طلع|هات|حضر|give me|make|write|prepare|issue|generate|produce|create)?(?: لي| me)?(?: ال| an?| the)? ?(?:تقرير|تقريرا|report)(?: (?:عن|حول|ل|on|about|for|of))?(?<what>.*)$|(?:(?:give me|make|write|prepare|issue|generate|produce|create)(?: me)?(?: an?| the)? (?<what2>[a-z ]{3,30})|(?:the )?(?<what3>company|people|work|projects?|money|risks?)) report$'), slot: true },
   { id: 'approveAll', re: re('(?:وافق|اعتمد|صادق)(?: لي)? (?:علي )?(?:الكل|كلها|كلهم|جميعها|جميع الطلبات|كل الطلبات|كل شي)|approve (?:all|everything|them all)') },
   { id: 'approve', re: re('(?:وافق|اعتمد|صادق)(?: علي)?(?: ال)?(?: ?رقم| طلب| الطلب| البند)? ?(?<n>\\d+|اول|ثاني|ثالث|رابع|خامس)(?=\\s|$)|approve (?:number |item |the )?(?<n2>\\d+|first|second|third|fourth|fifth)') },
   { id: 'reject', re: re('(?:ارفض|رفض)(?: ال)?(?: ?رقم| طلب| الطلب| البند)? ?(?<n>\\d+|اول|ثاني|ثالث|رابع|خامس)|reject (?:number |item |the )?(?<n2>\\d+|first|second|third|fourth|fifth)') },
@@ -90,7 +90,7 @@ export function parse(text) {
     const m = folded.match(it.re);
     if (!m) continue;
     const g = m.groups || {};
-    const slots = { who: g.who, what: (g.what ?? g.what2)?.trim(), n: g.n ?? g.n2, rest: g.rest?.trim() };
+    const slots = { who: g.who, what: (g.what ?? g.what2 ?? g.what3)?.trim(), n: g.n ?? g.n2, rest: g.rest?.trim() };
     // Folding is for matching. What gets written down keeps the hamzas and
     // capitals the person used, so the slot is cut from the original by word.
     if (it.slot) for (const k of ['who', 'what']) if (slots[k]) slots[k] = unfold(text, slots[k]);

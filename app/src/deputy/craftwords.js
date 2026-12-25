@@ -126,7 +126,13 @@ function designWords(design, rest, folded) {
   const o = {}; const c = COLOURS.find((x) => x[1].test(folded) && /لون|الوان|\bin\b|colou?r/.test(folded)); let s = rest.replace(/^[\s:،,-]+/, ''); if (c) { o.colours = [c[0]]; s = s.replace(/\s*(?:باللون|بلون|بألوان|بالوان|لونها|لونه|in)\s+(?:ال)?\S+(?:\s+colou?rs?)?/i, ''); }
   s = s.replace(/^(?:عن|حول|بعنوان|بمناسبة|بمناسبه|باسم|لحفل|مكتوب عليه|مكتوب عليها|تقول|for|about|titled|saying|named|called|of)\s+/i, (m) => (/لحفل/.test(m) ? 'حفل ' : '')).replace(/^ل(?=\S{3})/, (['card', 'logo', 'certificate'].includes(design) ? '' : 'ل'));
   const free = []; for (const p of parts(s)) { const y = p.replace(/^(?:التاريخ|المكان|الهاتف|الايميل|date|place|phone|email)\s*:\s*/i, ''); if (/\S+@\S+\.\S+/.test(y)) o.email = y; else if (/^[+\d][\d\s()-]{6,}$/.test(y)) o.phone = y; else if (free.length && !o.date && MONTH.test(y)) o.date = y; else free.push(y); }
-  if (design === 'card' || design === 'logo') { [o.name, o.role, o.company, o.place] = free; if (design === 'logo') { o.subtitle = o.role; delete o.role; } } else if (design === 'certificate') { [o.name, o.text] = [free[0], free.slice(1).join('، ')]; } else { [o.title, o.subtitle, o.place] = free; }
+  // Said in one breath, without commas: "a graduation party on the 12th in the Rashid hall", "Sara Hassan for her work".
+  if (free.length === 1 && design === 'certificate') { const m = /^(.{2,60}?)\s+(ل(?:جهود|تفوق|تميز|مشارك|اجتياز|[اإ]نجاز|حصول|دور|[اإ]تمام).*|for .+)$/i.exec(free[0]); if (m) free.splice(0, 1, m[1], m[2]); }
+  if (free.length === 1 && ['poster', 'invitation', 'post', 'banner'].includes(design)) {
+    const m = /^(.{3,}?)\s+((?:يوم|بتاريخ|الساعة)\s.+?|on (?:\w+day|\d).*?)(?:\s+(?:في|in|at)\s+((?:قاعة|قاعه|فندق|مقر|مبنى|the )?.{3,}))?$/i.exec(free[0]); const up = /^(.{3,}?)\s+(حتى .+|up to .+)$/i.exec(free[0]);
+    if (m) { o.date ||= m[2]; free.splice(0, 1, m[1]); if (m[3]) o.place = m[3]; } else if (up) free.splice(0, 1, up[1], up[2]);
+  }
+  if (design === 'card' || design === 'logo') { [o.name, o.role, o.company, o.place] = free; if (design === 'logo') { o.subtitle = o.role; delete o.role; } } else if (design === 'certificate') { [o.name, o.text] = [free[0], free.slice(1).join('، ')]; } else { const at = o.place; [o.title, o.subtitle, o.place] = free; o.place ||= at; }
   for (const k of Object.keys(o)) if (o[k] == null || o[k] === '') delete o[k]; return { words: o };
 }
 /** Arithmetic said or written: "15% من 3000", "12 ضرب 7". Null when it is anything else. */

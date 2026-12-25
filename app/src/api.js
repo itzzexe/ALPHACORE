@@ -590,7 +590,7 @@ const routes = [
   ['GET', /^\/api\/hunt\/lookup$/, (_p, _b, url) => lookup(url.searchParams.get('q'))],
   ['GET', /^\/api\/hunt\/list$/, () => ({ hunts: huntsList({}) })],
   ['GET', /^\/api\/hunt\/(\d+)$/, ([id]) => huntDetail(Number(id))],
-  ['POST', /^\/api\/hunt$/, (_p, body) => hunt({
+  ['POST', /^\/api\/hunt$/, async (_p, body) => hunt({
     question: need(body, 'question'), actor: need(body, 'actor'),
     rounds: body?.rounds ? Number(body.rounds) : undefined,
     maxUsd: body?.maxUsd ? Number(body.maxUsd) : undefined,
@@ -602,7 +602,7 @@ const routes = [
   ['GET', /^\/api\/browser$/, () => browserOverview()],
   ['GET', /^\/api\/browser\/list$/, () => ({ sessions: sessionsList({}) })],
   ['GET', /^\/api\/browser\/(\d+)$/, ([id]) => sessionDetail(Number(id))],
-  ['POST', /^\/api\/browser$/, (_p, body) => drive({
+  ['POST', /^\/api\/browser$/, async (_p, body) => drive({
     goal: need(body, 'goal'), actor: need(body, 'actor'),
     startUrl: body?.startUrl || null,
     maxSteps: body?.maxSteps ? Number(body.maxSteps) : undefined,
@@ -610,7 +610,7 @@ const routes = [
   })],
   // Approving is its own permission and its own act: the signature is for the
   // step that was shown, never for the session.
-  ['POST', /^\/api\/browser\/(\d+)\/approve$/, ([id], body) => approveStep({
+  ['POST', /^\/api\/browser\/(\d+)\/approve$/, async ([id], body) => approveStep({
     id: Number(id), actor: need(body, 'actor'), note: body?.note || null,
   })],
   ['POST', /^\/api\/browser\/(\d+)\/refuse$/, ([id], body) => refuseStep({
@@ -638,7 +638,7 @@ const routes = [
   ['POST', /^\/api\/standing\/(\d+)\/pause$/, ([id], body) => pauseOrder({ id: Number(id), actor: need(body, 'actor'), why: body?.why || '' })],
   ['POST', /^\/api\/standing\/(\d+)\/resume$/, ([id], body) => resumeOrder({ id: Number(id), actor: need(body, 'actor') })],
   ['POST', /^\/api\/standing\/(\d+)\/delete$/, ([id], body) => deleteOrder({ id: Number(id), actor: need(body, 'actor') })],
-  ['POST', /^\/api\/standing\/(\d+)\/fire$/, ([id], body) => fireOrder(Number(id), { manual: true, actor: need(body, 'actor') })],
+  ['POST', /^\/api\/standing\/(\d+)\/fire$/, async ([id], body) => fireOrder(Number(id), { manual: true, actor: need(body, 'actor') })],
 
   // --- Work that failed for good, and was written down and never read ---
   ['GET', /^\/api\/deadletter$/, () => deadLetterOverview()],
@@ -680,7 +680,7 @@ const routes = [
 
   // Recall, and which of the two kinds of it is in use.
   ['GET', /^\/api\/embeddings$/, () => embeddingsOverview()],
-  ['POST', /^\/api\/embeddings\/reindex$/, () => reindex()],
+  ['POST', /^\/api\/embeddings\/reindex$/, async () => reindex()],
 
   // Everything waiting on a person, and who may sit at that desk.
   ['GET', /^\/api\/approvals$/, (_p, _b, _u, user) => deskOverview(user)],
@@ -705,7 +705,7 @@ const routes = [
   ['POST', /^\/api\/tiers\/propose$/, (_p, body) => proposeChain({
     tier: need(body, 'tier'), chain: need(body, 'chain'), note: body.note || null, actor: need(body, 'actor'),
   })],
-  ['POST', /^\/api\/tiers\/(\d+)\/canary$/, ([id]) => runCanary({ proposalId: Number(id), route })],
+  ['POST', /^\/api\/tiers\/(\d+)\/canary$/, async ([id]) => runCanary({ proposalId: Number(id), route })],
   ['POST', /^\/api\/tiers\/(\d+)\/promote$/, ([id], body) => promoteChain({
     proposalId: Number(id), actor: need(body, 'actor'), acceptRegressions: Boolean(body.acceptRegressions),
   })],
@@ -717,7 +717,7 @@ const routes = [
 
   // Draining, alerting, and whether a backup has ever left this machine.
   ['GET', /^\/api\/lifecycle$/, () => lifecycleOverview()],
-  ['POST', /^\/api\/lifecycle\/alert-test$/, (_p, body) => alert({
+  ['POST', /^\/api\/lifecycle\/alert-test$/, async (_p, body) => alert({
     level: 'info', subject: 'A test from AlphaCore',
     text: 'If you are reading this, alerts reach you.', channel: body.channel || null,
   })],
@@ -1205,7 +1205,7 @@ const routes = [
   ['GET', /^\/api\/anchors$/, () => anchorsOverview()],
   ['GET', /^\/api\/anchors\/verify$/, () => verifyAnchors()],
   ['GET', /^\/api\/anchors\/(\d+)\/evidence$/, ([id]) => anchorEvidence(Number(id))],
-  ['POST', /^\/api\/anchors$/, (_p, body) => anchorNow({ kind: body.witness || null, actor: need(body, 'actor') })],
+  ['POST', /^\/api\/anchors$/, async (_p, body) => anchorNow({ kind: body.witness || null, actor: need(body, 'actor') })],
   ['POST', /^\/api\/push\/subscribe$/, (_p, body, _u, user) =>
     pushSubscribe({ userId: user.id, subscription: need(body, 'subscription'), agent: body.userAgent })],
   ['POST', /^\/api\/push\/unsubscribe$/, (_p, body, _u, user) =>
@@ -1262,13 +1262,13 @@ const routes = [
     toNumber: need(body, 'toNumber'), purpose: need(body, 'purpose'), customerId: body.customerId || null,
     agentId: body.agentId || null, voice: body.voice || 'ava', language: body.language || 'en', actor: need(body, 'actor'),
   }) })],
-  ['POST', /^\/api\/contact\/calls\/(\d+)\/place$/, ([id], body) => placeCall(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/contact\/calls\/(\d+)\/place$/, async ([id], body) => placeCall(Number(id), { actor: need(body, 'actor') })],
   ['POST', /^\/api\/contact\/calls\/(\d+)\/disposition$/, ([id], body) => { dispositionCall(Number(id), { outcome: need(body, 'outcome'), followUp: body.followUp || null, actor: need(body, 'actor') }); return { ok: true }; }],
   ['POST', /^\/api\/contact\/messages$/, (_p, body) => ({ id: sendMessage({
     toNumber: need(body, 'toNumber'), body: body.body || null, channel: body.channel || 'sms',
     customerId: body.customerId || null, draftWith: body.draftWith || null, actor: need(body, 'actor'),
   }) })],
-  ['POST', /^\/api\/contact\/messages\/(\d+)\/send$/, ([id], body) => deliverMessage(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/contact\/messages\/(\d+)\/send$/, async ([id], body) => deliverMessage(Number(id), { actor: need(body, 'actor') })],
 
   // --- Marketing: audience, promise, channels, calendar, search, lifecycle ---
   ['GET', /^\/api\/mkt$/, () => marketingDesk()],
@@ -1283,7 +1283,7 @@ const routes = [
     personaId: body.personaId || null, campaignId: body.campaignId || null, dueDate: body.dueDate || null,
     brief: body.brief || null, actor: need(body, 'actor'),
   }) })],
-  ['POST', /^\/api\/mkt\/calendar\/(\d+)\/commission$/, ([id], body) => commissionContent(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/mkt\/calendar\/(\d+)\/commission$/, async ([id], body) => commissionContent(Number(id), { actor: need(body, 'actor') })],
   ['POST', /^\/api\/mkt\/seo$/, (_p, body) => researchKeywords({ topic: need(body, 'topic'), language: body.language || 'en', actor: need(body, 'actor') })],
   ['POST', /^\/api\/mkt\/sequences$/, (_p, body) => ({ id: createSequence({ name: need(body, 'name'), goal: need(body, 'goal'), audience: body.audience || null, actor: need(body, 'actor') }) })],
   ['POST', /^\/api\/mkt\/sequences\/(\d+)\/state$/, ([id], body) => { setSequenceState(Number(id), { state: need(body, 'state'), actor: need(body, 'actor') }); return { ok: true }; }],
@@ -1539,7 +1539,7 @@ const routes = [
 
   // --- Ask AlphaCore: one input in front of a hundred and forty departments ---
   ['GET', /^\/api\/ask$/, () => askRules()],
-  ['POST', /^\/api\/ask$/, (_p, body, _url, user) => ask(need(body, 'q'), { actor: `human:${user.username}` })],
+  ['POST', /^\/api\/ask$/, async (_p, body, _url, user) => ask(need(body, 'q'), { actor: `human:${user.username}` })],
 
   // --- Pricing: the record every other agent must cite ---
   ['GET', /^\/api\/pricing$/, () => ({ records: listPricing(), approved: approvedPricing() })],
@@ -2057,7 +2057,7 @@ const routes = [
   })],
   ['POST', /^\/api\/connectors\/([a-z0-9:_-]+)\/state$/, ([id], body) => setConnectorState(id, need(body, 'state'), { actor: body.actor })],
   ['POST', /^\/api\/connectors\/([a-z0-9:_-]+)\/allowlist$/, ([id], body) => setAllowlist(id, body.allowlist || [], { actor: body.actor })],
-  ['POST', /^\/api\/connectors\/([a-z0-9:_-]+)\/call$/, ([id], body) => callConnector({
+  ['POST', /^\/api\/connectors\/([a-z0-9:_-]+)\/call$/, async ([id], body) => callConnector({
     connector: id, capability: need(body, 'capability'), args: body.args || {},
     actor: body.actor, reason: body.reason || 'called by hand from the console',
   })],
@@ -2083,7 +2083,7 @@ const routes = [
 
   // --- the gate: every attempt to touch anything outside ---
   ['GET', /^\/api\/egress$/, () => egressOverview()],
-  ['POST', /^\/api\/egress\/(\d+)\/release$/, ([id], body) => releaseGated(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/egress\/(\d+)\/release$/, async ([id], body) => releaseGated(Number(id), { actor: need(body, 'actor') })],
   ['POST', /^\/api\/egress\/(\d+)\/deny$/, ([id], body) => denyGated(Number(id), { actor: need(body, 'actor'), why: body.why || '' })],
   ['GET', /^\/api\/scopes\/([A-Za-z0-9-]+)$/, ([agentId]) => scopesFor(agentId)],
   ['POST', /^\/api\/scopes$/, (_p, body) => grantScope({
@@ -2102,9 +2102,9 @@ const routes = [
   // --- the web ---
   ['GET', /^\/api\/web$/, () => webOverview()],
   ['GET', /^\/api\/web\/(\d+)$/, ([id]) => readFetch(Number(id))],
-  ['POST', /^\/api\/web\/fetch$/, (_p, body) => fetchPage(need(body, 'url'), { agentId: body.agentId || null })],
-  ['POST', /^\/api\/web\/search$/, (_p, body) => searchWeb(need(body, 'query'), { agentId: body.agentId || null })],
-  ['POST', /^\/api\/web\/browse$/, (_p, body) => browsePage(need(body, 'url'), { agentId: body.agentId || null, screenshot: Boolean(body.screenshot) })],
+  ['POST', /^\/api\/web\/fetch$/, async (_p, body) => fetchPage(need(body, 'url'), { agentId: body.agentId || null })],
+  ['POST', /^\/api\/web\/search$/, async (_p, body) => searchWeb(need(body, 'query'), { agentId: body.agentId || null })],
+  ['POST', /^\/api\/web\/browse$/, async (_p, body) => browsePage(need(body, 'url'), { agentId: body.agentId || null, screenshot: Boolean(body.screenshot) })],
 
   // --- MCP ---
   ['GET', /^\/api\/mcp$/, () => mcpOverview()],
@@ -2112,8 +2112,8 @@ const routes = [
     id: need(body, 'id'), label: body.label, transport: body.transport || 'stdio',
     command: body.command, args: body.args || [], url: body.url, envNames: body.envNames || [], actor: body.actor,
   })],
-  ['POST', /^\/api\/mcp\/([a-z0-9:_-]+)\/sync$/, ([id]) => syncServer(id)],
-  ['POST', /^\/api\/mcp\/([a-z0-9:_-]+)\/call$/, ([id], body) => callTool({
+  ['POST', /^\/api\/mcp\/([a-z0-9:_-]+)\/sync$/, async ([id]) => syncServer(id)],
+  ['POST', /^\/api\/mcp\/([a-z0-9:_-]+)\/call$/, async ([id], body) => callTool({
     serverId: id, tool: need(body, 'tool'), args: body.args || {}, agentId: body.agentId || null,
   })],
   ['GET', /^\/api\/mcp\/tools$/, () => ({ tools: allTools(), exposed: ALPHACORE_TOOLS })],
@@ -2162,7 +2162,7 @@ const routes = [
 
   // --- the red team ---
   ['GET', /^\/api\/redteam$/, () => redteamOverview()],
-  ['POST', /^\/api\/redteam\/run$/, (_p, body) => runRedTeam({ only: body.only || null, actor: body.actor })],
+  ['POST', /^\/api\/redteam\/run$/, async (_p, body) => runRedTeam({ only: body.only || null, actor: body.actor })],
   ['POST', /^\/api\/redteam\/(\d+)\/fixed$/, ([id], body) => markFixed(Number(id), { actor: body.actor })],
 
   // --- the knowledge graph ---
@@ -2175,7 +2175,7 @@ const routes = [
   ['GET', /^\/api\/revenue$/, () => revenueOverview()],
   ['POST', /^\/api\/revenue\/source$/, (_p, body) => ({ created: sourceFromIntel({ limit: body.limit || 3 }) })],
   ['POST', /^\/api\/revenue\/tick$/, () => ({ moved: revenueTick() })],
-  ['POST', /^\/api\/revenue\/(\d+)\/outreach$/, ([id], body) => sendOutreach({
+  ['POST', /^\/api\/revenue\/(\d+)\/outreach$/, async ([id], body) => sendOutreach({
     dealId: Number(id), connector: body.connector || 'gmail', to: need(body, 'to'),
     agentId: body.agentId || null, actor: body.actor,
   })],
@@ -2702,17 +2702,17 @@ const routes = [
     await Promise.race([pass, new Promise((r) => setTimeout(r, 10_000))]);
     return LiveData.overview();
   }],
-  ['POST', /^\/api\/livedata\/company$/, (_p, body, _u, user) => LiveData.lookupCompany({ query: need(body, 'query'), lang: body.lang || 'en', actor: `human:${user.username}` })],
-  ['POST', /^\/api\/livedata\/vat$/, (_p, body, _u, user) => LiveData.checkVat({ number: need(body, 'number'), actor: `human:${user.username}` })],
-  ['POST', /^\/api\/livedata\/email$/, (_p, body, _u, user) => LiveData.checkEmail({ address: need(body, 'address'), actor: `human:${user.username}` })],
-  ['POST', /^\/api\/livedata\/scan$/, (_p, body, _u, user) => LiveData.scanDependencies({ target: body.target || 'alphacore', actor: `human:${user.username}` })],
+  ['POST', /^\/api\/livedata\/company$/, async (_p, body, _u, user) => LiveData.lookupCompany({ query: need(body, 'query'), lang: body.lang || 'en', actor: `human:${user.username}` })],
+  ['POST', /^\/api\/livedata\/vat$/, async (_p, body, _u, user) => LiveData.checkVat({ number: need(body, 'number'), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/livedata\/email$/, async (_p, body, _u, user) => LiveData.checkEmail({ address: need(body, 'address'), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/livedata\/scan$/, async (_p, body, _u, user) => LiveData.scanDependencies({ target: body.target || 'alphacore', actor: `human:${user.username}` })],
 
   // --- The horizon radar, the market atlas, the naming studio ---
   ['GET', /^\/api\/radar$/, () => Radar.overview()],
   ['GET', /^\/api\/radar\/(\d+)$/, (p) => Radar.topic(Number(p[0]))],
   ['POST', /^\/api\/radar$/, (_p, body, _u, user) => Radar.addTopic({ query: need(body, 'query'), wikiTitle: body.wikiTitle || null, lang: body.lang || 'en', note: body.note || null, actor: `human:${user.username}` })],
   ['POST', /^\/api\/radar\/(\d+)$/, (p, body, _u, user) => Radar.updateTopic({ id: Number(p[0]), wikiTitle: body.wikiTitle ?? null, note: body.note, actor: `human:${user.username}` })],
-  ['POST', /^\/api\/radar\/(\d+)\/read$/, (p, _b, _u, user) => Radar.readNow({ id: Number(p[0]), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/radar\/(\d+)\/read$/, async (p, _b, _u, user) => Radar.readNow({ id: Number(p[0]), actor: `human:${user.username}` })],
   ['POST', /^\/api\/radar\/(\d+)\/archive$/, (p, _b, _u, user) => Radar.archiveTopic({ id: Number(p[0]), actor: `human:${user.username}` })],
   ['GET', /^\/api\/atlas$/, () => Atlas.overview()],
   ['GET', /^\/api\/atlas\/score$/, (_p, _b, url) => Atlas.score({ region: url.searchParams.get('region') || 'mena', codes: url.searchParams.get('codes'), weights: Object.fromEntries([...url.searchParams].filter(([k]) => k.startsWith('w_')).map(([k, v]) => [k.slice(2), v])) })],
@@ -2721,7 +2721,7 @@ const routes = [
   ['POST', /^\/api\/atlas\/shortlist\/([A-Za-z]{2})\/remove$/, (p, _b, _u, user) => Atlas.unlist({ code: p[0], actor: `human:${user.username}` })],
   ['GET', /^\/api\/naming$/, () => Naming.overview()],
   ['GET', /^\/api\/naming\/variations$/, (_p, _b, url) => ({ variations: Naming.variations(url.searchParams.get('name') || '') })],
-  ['POST', /^\/api\/naming$/, (_p, body, _u, user) => Naming.check({ name: need(body, 'name'), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/naming$/, async (_p, body, _u, user) => Naming.check({ name: need(body, 'name'), actor: `human:${user.username}` })],
   ['POST', /^\/api\/naming\/(\d+)$/, (p, body, _u, user) => Naming.mark({ id: Number(p[0]), starred: body.starred ?? null, verdict: body.verdict ?? null, note: body.note ?? null, actor: `human:${user.username}` })],
   ['POST', /^\/api\/naming\/(\d+)\/remove$/, (p, _b, _u, user) => Naming.remove({ id: Number(p[0]), actor: `human:${user.username}` })],
 
@@ -2847,7 +2847,7 @@ const routes = [
   ['POST', /^\/api\/sim\/start$/, (_p, _b, _u, user) => setOfficesOn(true, `human:${user.username}`)],
   ['POST', /^\/api\/sim\/stop$/, (_p, _b, _u, user) => setOfficesOn(false, `human:${user.username}`)],
   ['POST', /^\/api\/sim\/seed$/, (_p, _b, _u, user) => officesSeed({ actor: `human:${user.username}` })],
-  ['POST', /^\/api\/sim\/play$/, (_p, body, _u, user) => officesPlay({ roomId: body?.roomId || null, actor: `human:${user.username}` })],
+  ['POST', /^\/api\/sim\/play$/, async (_p, body, _u, user) => officesPlay({ roomId: body?.roomId || null, actor: `human:${user.username}` })],
   ['GET', /^\/api\/sim\/room\/([a-z0-9-]+)$/, (p) => ({ room: p[0], feed: officesRoomFeed(p[0]) })],
   ['GET', /^\/api\/sim\/encounter\/(\d+)$/, (p) => officesLines(Number(p[0]))],
 
@@ -3315,7 +3315,7 @@ function perform(method, handler, params, body, url, user) {
 
 /** Every operation the platform has, for the deputy: the same table the server dispatches on. */
 export const operations = () => routes.map(([method, pattern, handler]) => ({ method, pattern, handler }));
-export { permFor };
+export { permFor, routes };
 
 /**
  * An operation called from inside the process, as a person.

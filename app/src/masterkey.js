@@ -22,7 +22,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './env.js';
 
-const KEY_FILE = path.join(ROOT, 'data', 'master.key');
+// Movable, so the test that rotates and throws keys away never touches the one that opens the real vault.
+const KEY_FILE = process.env.ALPHACORE_KEY_FILE ? path.resolve(ROOT, process.env.ALPHACORE_KEY_FILE) : path.join(ROOT, 'data', 'master.key');
 
 /**
  * Raw key material, before it is stretched.

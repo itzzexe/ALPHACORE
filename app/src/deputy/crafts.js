@@ -30,6 +30,14 @@ const looks = (s) => norm(s).replace(/(^|\s)ال/g, '$1');
 function named(user, name, kinds) {
   const w = looks(name); if (w.length < 2) return null; const all = Papers.list({ user }).papers.filter((p) => !kinds || kinds.includes(p.kind)); return all.find((p) => looks(p.title) === w) || all.find((p) => looks(p.title).includes(w)) || null;
 }
+const SAID_KIND = [['dash', /dashboard|لوح[ةه]/i], ['sheet', /sheet|table|جدول|شيت/i], ['doc', /document|مستند/i], ['deck', /slides|presentation|عرض/i], ['vector', /design|تصميم/i], ['image', /picture|صور[ةه]/i]];
+/** A file of theirs called exactly this, with or without the kind said first: "the sheet Budget", "لوحة المبيعات". */
+export function ownFile(user, words) {
+  const bare = String(words || '').replace(/^(?:(?:the|my|file|sheet|table|dashboard|document|slides|presentation|design|picture)\s+|(?:ال)?(?:ملف|جدول|شيت|لوحة|لوحه|مستند|عرض|تصميم|صورة|صوره)\s+(?:بيانات\s+)?)+/i, '');
+  const said = SAID_KIND.find(([, re]) => re.test(String(words || '').slice(0, String(words || '').length - bare.length)))?.[0]; const all = Papers.list({ user }).papers.sort((x, y) => Number(y.kind === said) - Number(x.kind === said));
+  const p = [words, bare].map((w) => all.find((x) => looks(x.title) === looks(w))).find(Boolean);
+  return p ? card(p) : null;
+}
 const generic = /^(?:هذا |هاي |هذه |this |the |my |it$)?(?:ال)?(?:ملف|جدول|اكسل|شيت|بيانات|ارقام|مستند|عرض|تصميم|صوره|لوحه|file|sheet|table|data|numbers|figures|document|it|this)?$/;
 
 /** `kit` is the deputy's own: how it acts, how it speaks, and who works here. */

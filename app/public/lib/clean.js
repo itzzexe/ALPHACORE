@@ -31,7 +31,7 @@ export function clean(html) {
 
 const SVG = 'http://www.w3.org/2000/svg';
 const STAGS = new Set('svg g path rect circle ellipse line polyline polygon text tspan defs linearGradient radialGradient stop image clipPath'.split(' '));
-const SATTR = new Set('id d x y x1 y1 x2 y2 cx cy r rx ry fx fy width height points transform fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-linecap stroke-linejoin opacity offset stop-color stop-opacity gradientUnits gradientTransform font-size font-family font-weight font-style text-anchor dominant-baseline letter-spacing clip-path viewBox preserveAspectRatio href direction data-n'.split(' '));
+const SATTR = new Set('id d x y dx dy x1 y1 x2 y2 cx cy r rx ry fx fy width height points transform fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-linecap stroke-linejoin opacity offset stop-color stop-opacity gradientUnits gradientTransform font-size font-family font-weight font-style text-anchor dominant-baseline letter-spacing clip-path viewBox preserveAspectRatio href direction data-n'.split(' '));
 /** The same for a drawing. Returns an <svg> element, or null when there is none in it. */
 export function cleanSvg(src) {
   const doc = new DOMParser().parseFromString(src, 'image/svg+xml'); const root = doc.documentElement;

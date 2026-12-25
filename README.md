@@ -30,7 +30,7 @@ itself.
 <img src="https://img.shields.io/badge/AI_providers-8_hosted_%2B_2_local-5ec3c9?style=flat-square" alt="8 hosted providers plus 2 local">
 <img src="https://img.shields.io/badge/audit-hash--chained-948b7d?style=flat-square" alt="hash-chained audit">
 <img src="https://img.shields.io/badge/chain-externally_witnessed-5d7f5f?style=flat-square" alt="externally witnessed chain">
-<img src="https://img.shields.io/badge/tests-745-78bf6d?style=flat-square" alt="745 tests">
+<img src="https://img.shields.io/badge/tests-749-78bf6d?style=flat-square" alt="749 tests">
 <img src="https://img.shields.io/badge/dependencies-1-78bf6d?style=flat-square" alt="one dependency">
 <img src="https://img.shields.io/badge/node-%E2%89%A522.5-cfa257?style=flat-square" alt="Node ≥ 22.5">
 <img src="https://img.shields.io/badge/licence-AGPL--3.0-948b7d?style=flat-square" alt="AGPL-3.0 licence">
@@ -121,8 +121,16 @@ the caption says otherwise.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/desktop.webp" alt="The desktop: departments and programs open in windows over a dark wallpaper, with a dock below"><br><sub><b>The desktop</b> — programs and departments in windows, side by side</sub></td>
-<td width="50%"><img src="docs/screenshots/sheets.webp" alt="The spreadsheet program: a budget with formulas, light theme"><br><sub><b>Sheets</b> — formulas and charts, in and out as Excel files</sub></td>
+<td width="50%"><img src="docs/screenshots/desktop.webp" alt="The desktop: a dashboard in a window over a dark wallpaper, the deputy beside it opening files by name, and a dock below"><br><sub><b>The desktop</b> — programs and departments in windows, side by side</sub></td>
+<td width="50%"><img src="docs/screenshots/sheets.webp" alt="The spreadsheet program: a sales sheet with a total worked out on every row and a chart of the totals, light theme"><br><sub><b>Sheets</b> — formulas and charts, in and out as Excel files</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/deputy-desk.webp" alt="The deputy after reading an attached sales file: rows and columns counted, the total, the average, the strongest and weakest city, and the file ready to open or download"><br><sub><b>The deputy at the desk</b> — attach a file and say what to do with it; the figures are worked out, not guessed</sub></td>
+<td width="50%"><img src="docs/screenshots/designs.webp" alt="Six designs made from sentences in Arabic: a certificate, a poster, a logo, an invitation, a banner and a job post"><br><sub><b>Designs from a sentence</b> — each one asked for in a line of Arabic, and every one an editable drawing</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/dashboard.webp" alt="A dashboard of the same sales file: three figures, a ring by city and bars by item"><br><sub><b>Dashboards</b> — “make a dashboard from this file”, and a click on a bar filters the rest</sub></td>
+<td width="50%"><img src="docs/screenshots/draw.webp" alt="The vector drawing program with a poster open: its shapes and words listed as objects that can be moved and recoloured"><br><sub><b>Vector drawing</b> — the poster above, opened to change by hand</sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/deputy.webp" alt="The deputy's page: a conversation with an orb, an act waiting for a yes, and its reports beside it"><br><sub><b>Your deputy</b> — say it or type it; it acts with your permissions and asks before anything grave.</sub></td>
@@ -138,7 +146,7 @@ the caption says otherwise.
 </tr>
 <tr>
 <td><img src="docs/screenshots/livedata.webp" alt="Live data: the gate's last pass, services answering, reads today, the dinar rate, earthquakes near the company's places, and a card per country with weather, a three-day forecast and air quality"><br><sub><b>Live data</b> — public services read through the gate: rates, weather, air, holidays, the World Bank, NASA.</sub></td>
-<td><img src="docs/screenshots/radar.webp" alt="The horizon radar: subjects watched — fintech, large language models, solar energy, a competitor — each with ninety days of attention, stories, papers, projects and hiring"><br><sub><b>Horizon radar</b> — attention, stories, research, open source and hiring for every subject you watch.</sub></td>
+<td><img src="docs/screenshots/radar.webp" alt="The horizon radar: subjects watched — fintech, large language models, solar energy, e-commerce — each with ninety days of attention, stories, papers, projects and hiring"><br><sub><b>Horizon radar</b> — attention, stories, research, open source and hiring for every subject you watch.</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/atlas.webp" alt="The market atlas: the top three markets drawn as hexagons of six pillars over home's dashed outline, then the ranking table with each pillar's score and the World Bank figures"><br><sub><b>Market atlas</b> — every economy ranked on the World Bank's figures with your weights; the top three as hexagons.</sub></td>
@@ -1054,8 +1062,8 @@ calling that a transaction would be a comment.
 
 Which is the honest limit: a handler that awaits a model or a network call
 cannot be wrapped. So they are **counted and named** rather than treated as if
-they were. `GET /api/atomicity` reports both — currently **403 of 411 write
-routes are atomic**, and the eight that are not are listed by route.
+they were. `GET /api/atomicity` reports both — currently **727 of 817 write
+routes are atomic**, and the ninety that are not are listed by route.
 
 The rule was `severity: warn`, which was the wrong weight for the promise the
 whole system rests on. It is `deny` now, and it says that the enforcement is the
@@ -1915,7 +1923,7 @@ presence, the live ticker, and floor chat.
 |---|---|
 | `npm start` | run the server |
 | `npm run dev` | run with `--watch` |
-| `npm test` | 745 tests, each on its own database file. The suite reports 373 cases: the boot matrix is one declaration that runs eight times. |
+| `npm test` | 749 tests, each on its own database file. The suite reports 373 cases: the boot matrix is one declaration that runs eight times. |
 | `npm run prove` | prove the outside-world layer end to end |
 | `npm run prove:platform` | prove the platform layer end to end |
 | `npm run seed` | sample agents, runs and a tribunal case (mock, $0) |
@@ -2085,7 +2093,7 @@ app/
     sweep.mjs         every page, both themes, both languages, two widths
   deploy/             a systemd unit, and Windows scripts that drain rather
                       than kill
-  test/               745 tests across sixty-one files
+  test/               749 tests across sixty-two files
   config/             agents, providers, rituals
   data/               yours, not the project's — gitignored
   workspace/          what the workforce produced — gitignored
@@ -2109,7 +2117,7 @@ Nothing here is claimed from inspection. Every number is measured — including
 the numbers in this file.
 
 ```bash
-npm test                        # 745 tests
+npm test                        # 749 tests
 npm run prove                   # the outside world, end to end
 npm run prove:platform          # the platform layer, end to end
 node scripts/launch-audit.mjs   # 21 checks; non-zero exit on a blocker

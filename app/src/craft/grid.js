@@ -3,7 +3,7 @@
 // (public/os/sheets.js); formulas are written into it, not their answers, so
 // what the deputy filled in goes on working when the person changes a figure.
 import { Calc, Err, colName, colNum, formatOf, key, parseInput, reflow, shift, show, unkey } from '../../public/lib/formula.js';
-import { RATE } from '../../public/lib/insight.js';
+import { MAIN, RATE } from '../../public/lib/insight.js';
 import { isTotal } from '../../public/lib/pivot.js';
 import { between, colour, isRtl, line, list, refuse } from './kit.js';
 
@@ -108,6 +108,8 @@ function setColumn(book, si, { name, formula, value, values, format, empty = 0 }
   return { n, name: want, added: !old };
 }
 const FNS = { sum: 'SUM', avg: 'AVERAGE', average: 'AVERAGE', min: 'MIN', max: 'MAX', count: 'COUNT' };
+/** Which numbers a chart is about: the totals if there are any, a price only when nothing else is there. */
+const likely = (cols) => cols.find((x) => MAIN.test(x.name) && !RATE.test(x.name)) || cols.find((x) => !RATE.test(x.name) && !LABEL.test(x.name)) || cols[0];
 const LABEL = /رقم|هاتف|phone|\bid\b|\bno\b/i;
 function addTotals(book, si, { how = 'sum', columns = null, label = null }) {
   const fn = FNS[String(how).toLowerCase()] || refuse('add up by: sum, avg, min, max or count'); const sh = book.sheets[si]; const f = frame(book, si); if (f.empty || f.last <= f.head) refuse('there are no rows to add up'); const at = f.total ?? f.last + 1;
@@ -158,7 +160,7 @@ const OPS = {
   chart(book, si, o) {
     const sh = book.sheets[si]; const f = frame(book, si); const type = CHARTS.includes(o.type) ? o.type : 'bar'; let ref = o.ref || o.range; let lab = null;
     if (ref) { const b = boxOf(ref); ref = `${key(b.r1, b.c1)}:${key(b.r2, b.c2)}`; } else {
-      if (f.empty || f.last <= f.head) refuse('there is nothing to draw yet'); const numeric = f.columns.filter((x) => typeof f.calc.value(si, key(f.head + 1, x.c)) === 'number'); const y = o.y ? column(f, o.y) : numeric.find((x) => x.c > f.left) || numeric[0] || refuse('no column here holds numbers to draw'); const x = o.x ? column(f, o.x) : f.columns.find((q) => q.c < y.c && !numeric.includes(q)) || f.columns.find((q) => q.c < y.c) || y;
+      if (f.empty || f.last <= f.head) refuse('there is nothing to draw yet'); const numeric = f.columns.filter((x) => typeof f.calc.value(si, key(f.head + 1, x.c)) === 'number'); const y = o.y ? column(f, o.y) : likely(numeric.filter((x) => x.c > f.left)) || numeric[0] || refuse('no column here holds numbers to draw'); const x = o.x ? column(f, o.x) : f.columns.find((q) => q.c < y.c && !numeric.includes(q)) || f.columns.find((q) => q.c < y.c) || y;
       if (y.c === x.c || y.c === x.c + 1) ref = `${key(f.head, x.c)}:${key(f.last, y.c)}`; else { lab = `${key(f.head, x.c)}:${key(f.last, x.c)}`; ref = `${key(f.head, y.c)}:${key(f.last, y.c)}`; }
     }
     const n = (sh.charts ||= []).length; const px = (c) => Number(sh.cols[c]) || 96; let left = 24; for (let c = 0; c <= frame(book, si).right; c++) left += px(c);

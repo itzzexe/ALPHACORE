@@ -186,3 +186,25 @@ test('a cell is placed by the sheet\'s direction, not by its own words', () => {
 test('Arabic counts one, two, a few and many', () => {
   assert.deepEqual([1, 2, 3, 11, 100].map((n) => counted(n, 'صف', 'صفين', 'صفوف', 'صفاً')), ['صف', 'صفين', '3 صفوف', '11 صفاً', '100 صف']);
 });
+
+test('a design said in one breath still has its parts, and a chart is about the totals', () => {
+  assert.deepEqual(parseCraft('صمم شهادة تقدير باسم سارة حسن لجهودها في إنجاز المشروع').words, { name: 'سارة حسن', text: 'لجهودها في إنجاز المشروع' });
+  assert.deepEqual(parseCraft('صمم دعوة لحفل التخرج يوم 12 حزيران في قاعة الرشيد').words, { title: 'حفل التخرج', date: 'يوم 12 حزيران', place: 'قاعة الرشيد' });
+  assert.deepEqual(parseCraft('صمم بانر عن خصومات الصيف حتى 40%').words, { title: 'خصومات الصيف', subtitle: 'حتى 40%' });
+  assert.deepEqual(parseCraft('design a poster titled Open day').words, { title: 'Open day' });
+  const g = gridOf({ columns: ['Item', 'Quantity', 'Price', 'Total'], rows: [['Pen', 2, 3, 6], ['Ink', 4, 5, 20]], chart: {} }).body;
+  assert.equal(g.sheets[0].charts[0].ref, 'D1:D3');
+});
+
+test('an opened drawing keeps the space between its lines', () => {
+  const src = fs.readFileSync(new URL('../public/lib/clean.js', import.meta.url), 'utf8');
+  assert.match(src, /const SATTR = new Set\('[^']* dy /, 'without dy every line of a text lands on the first');
+});
+
+test('a file of theirs is opened before a department that sounds like it', async () => {
+  const s = Craft.make({ user: owner, kind: 'sheet', title: 'Autumn sales', spec: { columns: ['A', 'B'], rows: [['x', 1]] } });
+  for (const words of ['open the sheet Autumn sales', 'open Autumn sales']) assert.equal((await ask(words)).data.open, `#/sheets?id=${s.id}`);
+  const d = Craft.make({ user: owner, kind: 'doc', title: 'Autumn sales', spec: { text: 'x' } });
+  assert.equal((await ask('open the sheet Autumn sales')).data.open, `#/sheets?id=${s.id}`); assert.equal((await ask('open the document Autumn sales')).data.open, `#/writer?id=${d.id}`);
+  assert.match((await ask('open sales')).data.open, /^#\/sales/);
+});

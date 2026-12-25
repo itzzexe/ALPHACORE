@@ -181,7 +181,11 @@ app/test/                node:test files, one per area
 - `RATE` in `public/lib/insight.js` names columns that are averaged, never added up: prices, percentages, ages.
 - Never put `dir` on an element placed with `inset-inline-start`: it resolves against its own direction, and numbers
   in an Arabic sheet were drawn off the page. Put `dir` on a `<bdi>` inside.
-- A test that seals anything sets its own `ALPHACORE_MASTER_KEY`: the rotation test rewrites the shared file.
+- A route that waits on anything is declared `async` in `api.js`, even when it only returns another function's promise:
+  otherwise it runs inside a transaction, answers 500 and rolls back after the call has left (`test/async-routes.test.js`).
+- The rotation test has a key file of its own (`ALPHACORE_KEY_FILE`). Never let a test rotate `data/master.key`.
+- An attribute missing from `SATTR` in `public/lib/clean.js` is lost from every drawing when it is opened, then saved.
+- Screenshots in `docs/screenshots/` come from a throwaway demo company with invented names, never from real data.
 - The deputy's page has no `poll`: the conversation keeps itself current, and a redraw would eat what is being typed.
 - A control check returns findings or throws; a throw is counted `unknown`. Never catch inside a check and return [].
 - Private means private: `dm` channels, mail and papers are never broadcast, audited with content, or readable by the

@@ -17,6 +17,9 @@ function names(col, values) {
 /** Arabic counts one, two, a few and many in four different words; "2 rows" said in one of them is a mistake in every other. */
 export const counted = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${n} ${few}` : `${n} ${n % 100 >= 11 ? many : one}`);
 
+/** The column a table is usually about, when nobody says which. */
+export const MAIN = /total|amount|value|sales|revenue|مجموع|اجمالي|إجمالي|مبلغ|قيمة|مبيعات|ايراد|إيراد/i;
+
 /** A price or a percentage is a quantity, but the sum of prices is not. */
 export const RATE = /price|rate|percent|ratio|share|\bage\b|score|سعر|نسبة|معدل|بالمئة|عمر|درجة|%/i;
 
@@ -44,7 +47,7 @@ export function study(table) {
   const groupers = columns.filter((c) => c.kind === 'text' && c.distinct > 1 && (c.distinct <= 30 || c.distinct <= rows / 3) && c.distinct < rows).sort((a, b) => a.distinct - b.distinct).slice(0, 3);
   // One row for each name is a list to be ranked rather than groups to be added up; the same sums do both.
   const ranked = groupers.length ? groupers : columns.filter((c) => c.kind === 'text' && c.distinct === rows && rows > 1).slice(0, 1);
-  const main = sums.slice().sort((a, b) => Number(a.rate) - Number(b.rate) || Number(/total|amount|value|sales|revenue|مجموع|اجمالي|إجمالي|مبلغ|قيمة|مبيعات|ايراد|إيراد/i.test(b.name)) - Number(/total|amount|value|sales|revenue|مجموع|اجمالي|إجمالي|مبلغ|قيمة|مبيعات|ايراد|إيراد/i.test(a.name)))[0] || null;
+  const main = sums.slice().sort((a, b) => Number(a.rate) - Number(b.rate) || Number(MAIN.test(b.name)) - Number(MAIN.test(a.name)))[0] || null;
   const groups = main && !main.rate ? ranked.map((g) => {
     const m = new Map(); for (const r of table.rows) { const k = blank(r[col(g)]) ? '—' : String(r[col(g)]); m.set(k, (m.get(k) || 0) + (num(r[col(main)]) || 0)); }
     const all = [...m].sort((a, b) => b[1] - a[1]); return { by: g.name, of: main.name, count: all.length, rows: all.slice(0, 6).map(([label, sum]) => ({ label, sum: tidy(sum), share: main.sum > 0 && all.every((x) => x[1] >= 0) ? sum / main.sum : null })), last: ((x) => ({ label: x[0], sum: tidy(x[1]) }))(all.findLast((x) => x[0] !== '—') || all.at(-1)) };
