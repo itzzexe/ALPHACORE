@@ -175,16 +175,16 @@ export function shift(src, dr, dc) {
     return nc < 0 || nr < 1 ? '#REF!' : `${ca}${colName(nc)}${ra}${nr}`;
   });
 }
-/** The same formula after `n` rows (or columns) came or went at `at`. */
-export function reflow(src, axis, at, n) {
+/** The same formula after `n` rows (or columns) came or went at `at` — on its own sheet, or on the sheet called `name` that it reads from. */
+export function reflow(src, axis, at, n, { own = true, name = '' } = {}) {
   const mv = (i) => (n < 0 && i >= at && i < at - n ? null : i >= at ? i + n : i);
   return src.replace(/("(?:[^"]|"")*")|((?:'[^']+'|[\p{L}_][\p{L}\p{N}_]*)!)?(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6})(?::(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6}))?(?![\p{L}\p{N}_(])/gu, (m, q, sheet, a1, c1, b1, r1, a2, c2, b2, r2, off) => {
-    if (q || sheet || /[\p{L}\p{N}_.]/u.test(src[off - 1] || '')) return m;
-    const row = axis === 'row'; let p = row ? Number(r1) - 1 : colNum(c1); const put = (i, a, c, b, r) => (row ? `${a}${c}${b}${i + 1}` : `${a}${colName(i)}${b}${r}`);
-    if (c2 === undefined) { p = mv(p); return p == null ? '#REF!' : put(p, a1, c1, b1, r1); }
+    const far = sheet && sheet.slice(0, -1).replace(/^'|'$/g, '').toLowerCase() === name.toLowerCase(); if (q || (sheet ? !far : !own) || /[\p{L}\p{N}_.]/u.test(src[off - 1] || '')) return m;
+    const pre = sheet || ''; const row = axis === 'row'; let p = row ? Number(r1) - 1 : colNum(c1); const put = (i, a, c, b, r) => (row ? `${a}${c}${b}${i + 1}` : `${a}${colName(i)}${b}${r}`);
+    if (c2 === undefined) { p = mv(p); return p == null ? '#REF!' : pre + put(p, a1, c1, b1, r1); }
     let z = row ? Number(r2) - 1 : colNum(c2); let s = mv(p); let e = mv(z);
     if (s == null && e == null) return '#REF!'; if (s == null) s = at; if (e == null) e = at - 1;
-    return `${put(s, a1, c1, b1, r1)}:${put(e, a2, c2, b2, r2)}`;
+    return `${pre}${put(s, a1, c1, b1, r1)}:${put(e, a2, c2, b2, r2)}`;
   });
 }
 

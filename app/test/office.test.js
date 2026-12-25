@@ -67,3 +67,10 @@ test('a presentation survives, notes and all', async () => {
   assert.equal(r.slides.length, 2); assert.equal(r.slides[0].bg, '#112233'); assert.equal(r.slides[0].notes, 'say this');
   assert.deepEqual([t.x, t.y, t.w, t.h, t.rot, t.text, t.size, t.b, t.align], [10, 20, 300, 80, 15, 'مرحبا\nline', 40, true, 'center']); assert.equal(s.shape, 'ellipse'); assert.equal(s.fill, '#00FF00'); assert.equal(p.src, PNG);
 });
+
+test('a row put into one sheet moves the formulas of the others that read it, and no others', () => {
+  assert.equal(reflow('=SUM(A1:A5)+Data!A5', 'row', 2, 1, { own: true, name: 'Sheet 1' }), '=SUM(A1:A6)+Data!A5');
+  assert.equal(reflow("=A5+Data!A5+'Other one'!A5", 'row', 2, 1, { own: false, name: 'Data' }), "=A5+Data!A6+'Other one'!A5");
+  assert.equal(reflow("='My data'!B2:B9", 'row', 0, -1, { own: false, name: 'my data' }), "='My data'!B1:B8");
+  assert.equal(reflow('=Data!A3', 'row', 2, -1, { own: false, name: 'Data' }), '=#REF!');
+});
