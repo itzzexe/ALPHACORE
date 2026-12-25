@@ -74,6 +74,8 @@
   --g-land: rgba(14, 70, 120, 0.55); --g-land-night: rgba(14, 40, 80, 0.32);
   --g-quake: #c8321f; --g-label: rgba(10, 30, 60, 0.85);
   --g-fire: #d9661b; --g-storm: #3a6fd0; --g-water: #1a7fd6; --g-short: #7a4fe0; --g-iss: #1b2a44;
+  /* Series in a chart, in a fixed order; checked for colour-blind readers in each theme. */
+  --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600; --viz-5: #ee7fac; --viz-6: #008a17; --viz-7: #6a4ce2; --viz-8: #ec4647; --viz-rest: #8a94a8;
   color-scheme: light;
 }
 
@@ -123,6 +125,7 @@
   --g-land: rgba(110, 175, 240, 0.5); --g-land-night: rgba(60, 90, 150, 0.38);
   --g-quake: #ff6b5a; --g-label: rgba(220, 235, 255, 0.88);
   --g-fire: #ff9a4d; --g-storm: #9cc2ff; --g-water: #5fb0ff; --g-short: #c3a2ff; --g-iss: #ffffff;
+  --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; --viz-5: #e24d8b; --viz-6: #0aac23; --viz-7: #9887ef; --viz-8: #eb6263; --viz-rest: #78839a;
   color-scheme: dark;
 }
 
