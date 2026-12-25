@@ -8,18 +8,18 @@
 import { esc } from '../core/dom.js';
 import { t } from '/i18n.js';
 
-const RELEASE = 'engineering-1';
+const RELEASE = 'desk-1';
 const SEEN_KEY = `alphacore-seen-${RELEASE}`;
 const HIDE_KEY = `alphacore-whatsnew-hidden-${RELEASE}`;
 const OPENED_KEY = `alphacore-whatsnew-opened-${RELEASE}`;
 
 /** The new places, in the order somebody would want to try them. */
 export const NEW_PLACES = [
-  { route: 'studio', icon: '⌨', title: 'Dev Studio', body: 'Edit any project like in VS Code: tabs, search, source control, a terminal, and an AI pair programmer.', perm: 'forge.view' },
-  { route: 'appbuilder', icon: '✦', title: 'App builder', body: 'Describe an app in a paragraph. Agents write the spec, the design, the code and the tests — you approve each step.', perm: 'appbuilder.view' },
-  { route: 'reviews', icon: '🛡', title: 'Review board', body: 'Security, tests, quality, performance, accessibility and dependencies — reviewed by a scanner and AI reviewers.', perm: 'reviews.view' },
-  { route: 'github', icon: '⎇', title: 'GitHub', body: 'Clone your repositories, review pull requests, and push — every call through the gate.', perm: 'github.view' },
-  { route: 'engmetrics', icon: '◔', title: 'Engineering metrics', body: 'How often you ship, how long changes take, how often they fail — measured.', perm: 'engmetrics.view' },
+  { route: 'desktop', icon: '▣', title: 'Desktop', body: 'Every department and every program in windows, side by side, with a dock, widgets and a lock.', perm: 'desk.view' },
+  { route: 'mail', icon: '✉', title: 'Mail', body: 'Write to a colleague now, with nothing to set up. Add your outside mailbox and it lives here too.', perm: 'desk.view' },
+  { route: 'calls', icon: '☎', title: 'Calls', body: 'Voice, video and a shared screen, and a link for somebody outside.', perm: 'desk.view' },
+  { route: 'surf', icon: '◍', title: 'Web browser', body: 'Any site, WhatsApp Web included, in a window of the console.', perm: 'surf.use' },
+  { route: 'papers', icon: '▤', title: 'My files', body: 'Documents, sheets, slides, pictures, drawings and dashboards, shared with whom you choose.', perm: 'desk.view' },
 ];
 const NEW_ROUTES = new Set(NEW_PLACES.map((p) => p.route));
 
@@ -43,7 +43,7 @@ export function markSeen(route) {
 export function openOnce(openGroups, save) {
   if (read(OPENED_KEY, false)) return;
   write(OPENED_KEY, true);
-  openGroups.add('engineering');
+  openGroups.add('desk');
   save();
 }
 
@@ -57,8 +57,8 @@ export function whatsNewPanel(can) {
   return `
   <section class="wn" aria-labelledby="wn-title">
     <div class="wn-head">
-      <div><span class="wn-tag">${esc(t('New'))}</span><h3 id="wn-title">${esc(t('The engineering floor is here'))}</h3>
-        <p>${esc(t('Five new places, all under Engineering in the menu on the side.'))}</p></div>
+      <div><span class="wn-tag">${esc(t('New'))}</span><h3 id="wn-title">${esc(t('Your desk is here'))}</h3>
+        <p>${esc(t('Everything a day needs without leaving this page, under My desk in the menu on the side.'))}</p></div>
       <button type="button" class="btn btn-sm" id="wn-hide">${esc(t('Got it, hide this'))}</button>
     </div>
     <div class="wn-cards">${places.map((p) => `

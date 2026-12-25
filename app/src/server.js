@@ -542,7 +542,7 @@ function serveStatic(req, res, urlPath) {
     if (!fs.existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
   }
   const e = staticEntry(file);
-  const headers = { 'content-type': e.type, etag: e.etag, 'cache-control': 'no-cache', vary: 'accept-encoding' };
+  const headers = { 'content-type': e.type, etag: e.etag, 'cache-control': 'no-cache', 'content-security-policy': "frame-ancestors 'self'", vary: 'accept-encoding' };
   if (req.headers['if-none-match'] === e.etag) { res.writeHead(304, headers); res.end(); return; }
   if (e.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
     res.writeHead(200, { ...headers, 'content-encoding': 'gzip', 'content-length': e.gz.length });

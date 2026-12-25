@@ -2,7 +2,7 @@
 import { t, lang, setLang, applyLang, translateDom, sectionName, divisionName, DIV_AR } from '/i18n.js';
 import { $, esc, linkFor, money, money4, short, toast, view } from '/core/dom.js';
 import { TOKEN_KEY, actor, currentUser, hasPermC, navPerm, setCurrentUser } from '/state/session.js';
-import { api, downloadFile, setUnauthorizedHandler } from '/services/api.js';
+import { api, downloadFile, setLockedHandler, setUnauthorizedHandler } from '/services/api.js';
 import { routes, registerRoutes } from '/router/registry.js';
 import { renderWorkforce2, renderOrgChart, renderBridges, renderDocs, renderTime, renderMeetings, renderFinOps, renderProcure, renderTalent, renderGalaxies, renderFiles, renderRecords, renderShifts, renderPayRules, renderCustody, renderJoining } from '/departments/core2.js';
 import { renderHrOps, renderComp, renderBudgets2, renderPayables, renderReceivables, renderFixedAssets, renderBank, renderInventory, renderFacilities, renderHelpdesk, renderSecretariat, renderLegalCases, renderRegulatory, renderMe } from '/departments/core2b.js';
@@ -41,6 +41,8 @@ import { renderRadar, renderAtlas, renderNaming } from '/departments/frontier.js
 import { initMotion } from '/core/motion.js';
 import { startCommand } from '/core/command.js';
 import { startDeputy } from '/core/deputy.js';
+import { framed, deliver, hear, root } from '/os/bus.js';
+import { showLock } from '/os/lock.js';
 import { renderPolicies, renderIso, renderInternalAudit, renderTransformation, renderProduction, renderOpscenter, renderStrategy, renderInsurance, renderAml, renderRemit } from '/departments/enterprise.js';
 import { renderAcademy, renderAsk, renderDecisionDetail, renderDepartments, renderDesignDoc, renderDisputes, renderGraph, renderJourneyDetail, renderMemory, renderOffices, renderOrg, renderOverview, renderOwner, renderPackageSection, renderPeople, renderRecruiting, renderRequestDetail, renderSkills, renderSociety, renderSurfaceRoute, renderTrust, renderWorkstreamDetail } from '/departments/people.js';
 
@@ -61,6 +63,7 @@ function showLogin() {
 // this line runs a 401 does nothing, which is correct during boot and wrong
 // everywhere after it.
 setUnauthorizedHandler(showLogin);
+setLockedHandler(() => showLock());
 
 
 /**
@@ -253,7 +256,26 @@ $('#pw-form').addEventListener('submit', async (e) => {
 // than a bare statement on purpose: the module splitter draws boundaries
 // between top-level declarations, so a 165-line top-level *statement* is
 // carried along by whichever declaration sits above it. This owns its span.
+// The programs are read when somebody opens one: a person who never draws a
+// vector should not wait for the drawing program each morning.
+const program = async (file, fn = 'render') => { const gen = navGeneration; const m = await import(`/os/${file}.js`); if (gen === navGeneration) await m[fn](); };
 const ROUTE_TABLE = {
+  // The desk: programs of one's own. None polls; each keeps itself current.
+  desktop: { title: 'Desktop', render: () => program('desk', 'renderDesktop') },
+  mail: { title: 'Mail', render: () => program('mail') },
+  calls: { title: 'Calls', render: () => program('calls') },
+  agenda: { title: 'My calendar', render: () => program('agenda') },
+  surf: { title: 'Web browser', render: () => program('surf') },
+  papers: { title: 'My files', render: () => program('papers') },
+  writer: { title: 'Writer', render: () => program('writer') },
+  sheets: { title: 'Sheets', render: () => program('sheets') },
+  slides: { title: 'Slides', render: () => program('slides') },
+  photo: { title: 'Photo editor', render: () => program('photo') },
+  draw: { title: 'Vector drawing', render: () => program('draw') },
+  bi: { title: 'Dashboards', render: () => program('bi') },
+  tools: { title: 'Toolbox', render: () => program('tools') },
+  play: { title: 'Break room', render: () => program('play') },
+  desksettings: { title: 'Mail, calls and browsing', render: () => program('desksettings') },
   '': { title: 'Home', render: renderHQ, poll: 15000 },
   // The atlas: every department and every relationship, drawn as a wheel. It
   // was the home page; it is now one click away, because a map is a place to
@@ -1000,6 +1022,7 @@ function connectLive() {
   });
   live.addEventListener('message', (ev) => {
     let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.type) deliver(msg);
     if (msg.type === 'hello' || msg.type === 'presence') { liveWho = msg.who || []; paintLive('on'); }
     // A department that changed without writing to the chain — a price moving —
     // says so directly, and the page showing it redraws without waiting.
@@ -1045,6 +1068,15 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 }
 
+/**
+ * A window on the desktop. It holds no line of its own — the outer page has
+ * one — so it redraws when that page hears something, and rests when minimised.
+ */
+function framedWindow() {
+  window.addEventListener('desk-rest', (e) => holdPoll('minimised', e.detail));
+  hear('refresh', view, (m) => { const key = currentRoute().key; if (m.keys?.includes(key) && routes[key]?.poll && !pollPaused()) { const gen = navGeneration; routes[key].render(currentRoute().arg).then(() => { if (gen === navGeneration) afterRender(); }).catch(() => {}); } });
+}
+
 // boot — authenticate first, then bring up the console.
 async function boot() {
   initShell();
@@ -1057,10 +1089,16 @@ async function boot() {
     if (me.user?.mustEnrolTotp) { showTotpEnrol(); return; }
     setCurrentUser(me.user);
     paintUser();
+    if (me.user?.locked) { showLock(me.user); return; }
+    if (framed) { await loadCatalog(); framedWindow(); navigate(); return; }
     await loadCatalog();
     refreshShell();
+    // The desktop is where the day starts, on a screen with room for windows.
+    if (/^#?\/?$/.test(location.hash) && innerWidth >= 1000 && hasPermC('desk.use') && (await api('/api/desk').catch(() => null))?.prefs?.start !== 'console') history.replaceState(null, '', '#/desktop');
     navigate();
+    root.deskSpeak = (obj) => { if (live?.readyState === WebSocket.OPEN) live.send(JSON.stringify(obj)); };
     connectLive();
+    import('/os/call.js').then((m) => m.startCalls()).catch(() => { /* the console works without a telephone */ });
     startCommand();
     startDeputy();
   } catch (e) {

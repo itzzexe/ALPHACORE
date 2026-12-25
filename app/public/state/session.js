@@ -17,6 +17,8 @@ export const actor = () => (currentUser ? `human:${currentUser.username}` : 'hum
 export const hasPermC = (p) => currentUser && (currentUser.role === 'superadmin' || currentUser.perms.includes('*') || currentUser.perms.includes(p));
 // Route → the permission that unlocks its page.
 export const navPerm = {
+  desktop: 'desk.view', mail: 'desk.view', calls: 'desk.view', agenda: 'desk.view', papers: 'desk.view', writer: 'desk.view', sheets: 'desk.view',
+  slides: 'desk.view', photo: 'desk.view', draw: 'desk.view', bi: 'desk.view', tools: 'desk.view', play: 'desk.view', surf: 'surf.use', desksettings: 'desk.manage',
   deputy: 'deputy.view', control: 'control.view', institution: 'institution.view',
   '': 'dashboard.view', governance: 'governance.view', gate: 'runs.view', decisions: 'decisions.view',
   decision: 'decisions.view', products: 'products.view', pipelines: 'pipelines.view', runs: 'runs.view',

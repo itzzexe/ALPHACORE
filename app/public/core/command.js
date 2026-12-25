@@ -14,7 +14,7 @@
 //
 // Each of these writes through the same API a page would, as the person
 // signed in; nothing here has powers of its own.
-import { $, esc, toast } from './dom.js';
+import { $, esc, toast, view } from './dom.js';
 import { api } from '../services/api.js';
 import { actor, currentUser, hasPermC } from '../state/session.js';
 import { CATALOG, addPaletteCommands, onRender, openPalette, routeOf } from './shell.js';
@@ -194,6 +194,8 @@ function onKey(e) {
   if (['input', 'textarea', 'select'].includes(tag) || e.target.isContentEditable) return;
   if (e.key === 'Escape') { if ($('#m-overlay')) { closeOverlay(); return; } if (document.documentElement.classList.contains('m-wall')) { stopWall(); return; } }
   if ($('#m-overlay') || !$('#palette')?.hidden) return;
+  // A program has keys of its own: R there is the rectangle, not a place to go.
+  if (view.querySelector('[data-keys]')) return;
   if (pendingG && Date.now() - pendingG < 1200) {
     pendingG = 0;
     const to = GO[e.key.toLowerCase()];

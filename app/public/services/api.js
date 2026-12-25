@@ -17,6 +17,9 @@ import { TOKEN_KEY } from '../state/session.js';
  */
 let onUnauthorized = () => {};
 export function setUnauthorizedHandler(fn) { onUnauthorized = fn; }
+/** 423: the session is alive and locked. Not a sign-out, so not the login panel. */
+let onLocked = () => {};
+export function setLockedHandler(fn) { onLocked = fn; }
 export async function api(path, opts = {}) {
   const res = await fetch(path, {
     headers: { 'content-type': 'application/json', 'x-auth-token': localStorage.getItem(TOKEN_KEY) || '' },
@@ -25,6 +28,7 @@ export async function api(path, opts = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !path.startsWith('/api/auth/')) onUnauthorized();
+  if (res.status === 423) onLocked();
   if (!res.ok) throw new Error(data.error || `${res.status}`);
   return data;
 }
@@ -44,7 +48,9 @@ export async function downloadFile(path, fallbackName = 'export.csv') {
       throw new Error(msg);
     }
     const cd = res.headers.get('content-disposition') || '';
-    const name = cd.match(/filename="?([^";]+)"?/)?.[1] || fallbackName;
+    // A name in Arabic travels in the second form; the first is its fallback.
+    const wide = cd.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+    const name = (wide && decodeURIComponent(wide)) || cd.match(/filename="?([^";]+)"?/)?.[1] || fallbackName;
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
