@@ -71,7 +71,7 @@ function fileCard(f) {
   if (!KIND[f.kind]) return '';
   const to = `${KIND[f.kind][0]}?id=${Number(f.id)}`; const src = faces.get(f.id); const busy = working.has(f.id);
   if (src === undefined && ['image', 'vector'].includes(f.kind) && !busy) look(f.id);
-  return `<div class="dp-file"><a class="dp-face" href="#/${to}" data-file="${to}" tabindex="-1" aria-hidden="true">${src ? `<img src="${esc(src)}" alt="">` : sign(f.kind)}</a>
+  return `<div class="dp-file"><a class="dp-face" href="#/${to}" data-file="${to}" tabindex="-1" aria-hidden="true" title="${esc(f.title)}">${src ? `<img src="${esc(src)}" alt="">` : sign(f.kind)}</a>
     <div><a href="#/${to}" data-file="${to}" dir="auto">${esc(f.title)}</a><small>${esc(t(busy ? 'Working on the picture…' : KIND[f.kind][1]))}</small></div>
     <a class="dp-hbtn" href="#/${to}&save=1" data-file="${to}&save=1" title="${esc(t('Download'))}" aria-label="${esc(t('Download'))}: ${esc(f.title)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a></div>`;
 }
