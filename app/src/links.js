@@ -600,6 +600,9 @@ export function sectionCatalog() {
     S('atlas', 'Market atlas', 'exec', '#/market-atlas', n('SELECT COUNT(*) AS n FROM atlas_shortlist'), 'Where to go next: every economy ranked on the World Bank\'s own figures with the weights you choose, and the shortlist you are deciding on'),
     S('naming', 'Naming studio', 'marketing', '#/naming', n('SELECT COUNT(*) AS n FROM naming_checks'), 'Whether a name is still free — eight domain zones, the GitHub handle, the npm package — checked and kept side by side'),
     S('equity', 'Cap table', 'capital', '#/equity', n('SELECT COUNT(*) AS n FROM eq_holders'), 'Who owns the company: shares as ledger rows, options that vest by the calendar, SAFEs, and what a round or an exit does to each holder'),
+    S('deputy', 'Deputy', 'exec', '#/deputy', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done'"), 'A colleague you talk to or type to: it looks things up, acts with your own permissions, writes reports, and asks before anything that does not come back'),
+    S('control', 'Control room', 'govern', '#/control', n("SELECT COUNT(*) AS n FROM ctl_findings WHERE state = 'open'"), 'Every rule the record must obey, checked every five minutes; what fails climbs until it is put right. One dial for how much runs by itself'),
+    S('institution', 'Institution kits', 'talent', '#/institution', n('SELECT COUNT(*) AS n FROM org_kits'), 'The units, posts, leave types, first policies and first tasks of a ministry, a hospital, a school, a bank or a company — seen first, then applied'),
     S('selfimprove', 'Self-improvement loop', 'engine', '#/selfimprove', n('SELECT COUNT(*) AS n FROM si_loops'), 'The Grader scores the employees against a fixed rubric, the Coach rewrites the failing playbooks, and only what helps is kept'),
     S('learning', 'Learning', 'engine', '#/learning', n("SELECT COUNT(*) AS n FROM mem_docs WHERE kind = 'lesson' AND source_type LIKE 'learn:%'"), 'What the company learned from its mistakes, what it read, the rules that stop a repeat, and whether a newer model earned its place'),
     S('markets', 'Markets desk', 'capital', '#/markets', n('SELECT COUNT(*) AS n FROM mkt_watch'), 'A watchlist that updates itself, the arithmetic behind every symbol, a forecast that keeps score of itself, and a daily view'),
@@ -757,7 +760,7 @@ export const SURFACES = [
     hint: 'Say what you need. The company works out which departments are involved.',
     // The three things an open-ended question can become. Ask routes to these
     // and nothing else — see src/ask.js for the rules.
-    departments: ['requests', 'hunt', 'chat'],
+    departments: ['deputy', 'requests', 'hunt', 'chat'],
   },
   {
     id: 'work',
@@ -789,7 +792,7 @@ export const SURFACES = [
     core: 'core1',
     label: 'Approvals',
     hint: 'Everything stopped, waiting for a person to decide.',
-    departments: ['gate', 'decisions', 'budgets', 'risks', 'quality', 'evals', 'pmo', 'auditor', 'simulation', 'approvals'],
+    departments: ['control', 'gate', 'decisions', 'budgets', 'risks', 'quality', 'evals', 'pmo', 'auditor', 'simulation', 'approvals'],
   },
   {
     id: 'company',
@@ -841,7 +844,7 @@ export const SURFACES = [
     core: 'core1',
     label: 'People',
     hint: 'The workforce, human and synthetic — and how it gets better.',
-    departments: ['crew', 'people', 'org', 'society', 'disputes', 'enablement', 'recruiting', 'academy', 'memory', 'skills', 'offices', 'broadcasts'],
+    departments: ['crew', 'institution', 'people', 'org', 'society', 'disputes', 'enablement', 'recruiting', 'academy', 'memory', 'skills', 'offices', 'broadcasts'],
   },
   {
     id: 'world',
@@ -1633,6 +1636,19 @@ export function relationshipMatrix() {
     edge('atlas', 'globe', 'shortlisted markets are drawn on the globe', n('SELECT COUNT(*) AS n FROM atlas_shortlist'), '#/globe'),
     edge('naming', 'livedata', 'domains, handles and packages are checked through live data', n("SELECT COUNT(*) AS n FROM od_cache WHERE source IN ('domain','handle')"), '#/livedata'),
     edge('equity', 'audit', 'every issue, grant, exercise and cancellation is on the chain', n("SELECT COUNT(*) AS n FROM audit_log WHERE action >= 'equity.' AND action < 'equity/'"), '#/audit'),
+    edge('deputy', 'crew', 'hands work to staff when told to', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done' AND path LIKE '/api/crew/%'"), '#/crew'),
+    edge('deputy', 'tasks', 'opens tasks from a sentence', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done' AND path LIKE '/api/tasks%'"), '#/tasks'),
+    edge('deputy', 'approvals', 'reads out what waits and carries the answer', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done' AND (title LIKE 'Approve:%' OR title LIKE 'الموافقة على:%')"), '#/approvals', 'review'),
+    edge('deputy', 'broadcasts', 'tells everybody', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state = 'done' AND path = '/api/broadcasts'"), '#/broadcasts'),
+    edge('deputy', 'audit', 'every act is on the chain in the speaker\'s name, marked as carried by it', n("SELECT COUNT(*) AS n FROM dep_actions WHERE state IN ('done','undone')"), '#/audit'),
+    edge('control', 'deputy', 'critical findings are said aloud', n("SELECT COUNT(*) AS n FROM ctl_findings WHERE level = 'crit'"), '#/deputy'),
+    edge('control', 'tasks', 'a finding nobody dealt with becomes a task', n('SELECT COUNT(*) AS n FROM ctl_findings WHERE task_id IS NOT NULL'), '#/tasks'),
+    edge('crew', 'control', 'late, blocked and unpicked work is checked', n("SELECT COUNT(*) AS n FROM ctl_findings WHERE check_id LIKE 'work-%'"), '#/control'),
+    edge('payables', 'control', 'the same bill twice, and bills past due', n("SELECT COUNT(*) AS n FROM ctl_findings WHERE check_id LIKE 'bill-%'"), '#/control'),
+    edge('ledger', 'control', 'entries that do not balance', n("SELECT COUNT(*) AS n FROM ctl_findings WHERE check_id = 'books-unbalanced'"), '#/control'),
+    edge('regulatory', 'control', 'obligations and licences about to lapse', n("SELECT COUNT(*) AS n FROM ctl_findings WHERE check_id IN ('obligation-late','obligation-soon','licence-lapsing')"), '#/control'),
+    edge('institution', 'orgchart', 'units and posts from a kit', n('SELECT COUNT(*) AS n FROM org_kits'), '#/orgchart'),
+    edge('institution', 'policies', 'first policies, as drafts', n('SELECT COUNT(*) AS n FROM org_kits'), '#/policies'),
     edge('selfimprove', 'runs', 'every graded task is a real run of the employee', n('SELECT COUNT(*) AS n FROM si_tasks WHERE run_id IS NOT NULL'), '#/runs'),
     edge('selfimprove', 'memory', 'the coach rewrites playbooks, each version kept and revertible', n('SELECT COUNT(*) AS n FROM playbook_versions'), '#/memory', 'review'),
     edge('evals', 'selfimprove', 'golden cases are graded tasks', n("SELECT COUNT(*) AS n FROM si_tasks WHERE source = 'golden'"), '#/selfimprove'),
@@ -1817,7 +1833,7 @@ export function relationshipMatrix() {
 const SUBJECT_SECTION = {
   forgeProject: 'forge', forgeCommand: 'forge', fleetServer: 'servers', deployTarget: 'deploys', monitor: 'monitors',
   engReview: 'reviews', ghRepo: 'github', appBuild: 'appbuilder',
-  crewAssignment: 'crew', crewPlan: 'crew',
+  crewAssignment: 'crew', crewPlan: 'crew', deputy: 'deputy', control: 'control', finding: 'control', orgKit: 'institution',
   run: 'runs', ticket: 'support', incident: 'incidents', decision: 'decisions', task: 'tasks',
   product: 'products', campaign: 'marketing', customer: 'customers', intelQuery: 'intel',
   intelRecord: 'intel', segment: 'segments', dataset: 'data', archiveItem: 'archive',
@@ -1833,7 +1849,7 @@ const SUBJECT_SECTION = {
   request: 'requests', journey: 'journeys', system: 'settings',
 };
 const ACTION_SECTION = {
-  forge: 'forge', sites: 'sites', servers: 'servers', deploy: 'deploys', monitor: 'monitors', crew: 'crew',
+  forge: 'forge', sites: 'sites', servers: 'servers', deploy: 'deploys', monitor: 'monitors', crew: 'crew', deputy: 'deputy', control: 'control', institution: 'institution',
   eng: 'reviews', github: 'github', appbuild: 'appbuilder',
   auth: 'users', server: 'settings', settings: 'settings', security: 'security',
   lab: 'lab', pmo: 'pmo', ir: 'ir', board: 'board', comms: 'comms', brand: 'brand',

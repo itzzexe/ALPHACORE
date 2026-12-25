@@ -148,6 +148,8 @@ import { lateSweep as processLateSweep } from './processruns.js';
 import { sweep as insiderSweep } from './insider.js';
 import { monthlyTick as boardPackTick } from './boardpack.js';
 import { syncSelfImprove } from './selfimprove.js';
+import { controlTick } from './control.js';
+import { deputyTick } from './deputy.js';
 import { snapshotToday as snapshotHealth } from './healthindex.js';
 import { refreshDue as refreshLiveData } from './livedata.js';
 import { refresh as refreshRadar } from './radar.js';
@@ -314,6 +316,11 @@ setInterval(() => { try { inviteProposals(1); } catch { /* next tick */ } }, 4 *
 // and correcting — the layer a person used to be. Each clock only acts when its
 // period has actually turned over, so calling this often is cheap.
 setInterval(() => { try { chiefTick(); } catch { /* the next turn tries again */ } }, 60_000).unref?.();
+// The record checked against every rule it must obey; what fails climbs by itself.
+setTimeout(() => { try { controlTick(); } catch { /* the next sweep is five minutes away */ } }, 20_000).unref?.();
+setInterval(() => { try { controlTick(); } catch { /* next sweep */ } }, 5 * 60_000).unref?.();
+// What the deputy would lean over and say: the morning, the evening, and anything critical.
+setInterval(() => { try { deputyTick(); } catch { /* next minute */ } }, 60_000).unref?.();
 // Watch itself, and apply the remedy rather than waiting to be noticed.
 setInterval(() => { try { observeTick(); } catch { /* next pass */ } }, 30_000).unref?.();
 setInterval(() => { try { trimMetrics(); } catch { /* next pass */ } }, 6 * 3600 * 1000).unref?.();
@@ -715,8 +722,17 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) {
       let body = null;
       if (req.method === 'POST' || req.method === 'PUT') {
+        // Read before anybody has been identified, so a stranger gets room to
+        // sign in and no more: an unbounded read is this machine's memory,
+        // offered to whoever asks. A person's ceiling is an hour's recording.
+        const cap = userForToken(req.headers['x-auth-token'] || null) ? 90e6 : (req.headers['x-api-key'] || req.headers.authorization) ? 36e6 : 1e6;
         const chunks = [];
-        for await (const c of req) chunks.push(c);
+        let size = 0;
+        for await (const c of req) {
+          size += c.length;
+          if (size > cap) { res.writeHead(413, { 'content-type': 'application/json', connection: 'close' }); res.end(JSON.stringify({ error: 'that is too large to send' })); return; }
+          chunks.push(c);
+        }
         const raw = Buffer.concat(chunks).toString('utf8');
         body = raw ? JSON.parse(raw) : {};
       }

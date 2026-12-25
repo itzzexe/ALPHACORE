@@ -616,8 +616,8 @@ export function currentForecasts() {
 }
 
 /** Every model at every horizon over the last `days`, each beside the naive forecast it has to beat. */
-export function scoreboard({ days = 1 } = {}) {
-  const since = dayOf(Date.now() - (days - 1) * 86400_000);
+export function scoreboard({ days = 1, now = Date.now() } = {}) {
+  const since = dayOf(now - (days - 1) * 86400_000);
   const rows = q('SELECT horizon, model, SUM(n) AS n, SUM(sae) AS sae, SUM(sse) AS sse, SUM(sape) AS sape, SUM(hits) AS hits, SUM(dir_n) AS dir_n, SUM(inside80) AS inside80, SUM(inside95) AS inside95 FROM gold_scores WHERE day >= ? GROUP BY horizon, model', since);
   const st = state();
   return G.HORIZONS.map((h) => {

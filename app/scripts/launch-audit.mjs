@@ -245,7 +245,7 @@ else pass('wiring', `all ${divIds.length} divisions are joined to each other`);
 const appjs = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const tableAt = appjs.indexOf('const ROUTE_TABLE');
 const routeBlock = tableAt < 0 ? '' : appjs.slice(tableAt, appjs.indexOf('registerRoutes(ROUTE_TABLE)', tableAt));
-const routeKeys = new Set([...routeBlock.matchAll(/^\s+'?([a-z][\w]*)'?\s*:\s*\{/gm)].map((m) => m[1]));
+const routeKeys = new Set([...routeBlock.matchAll(/^\s+'?([a-z][\w-]*)'?\s*:\s*\{/gm)].map((m) => m[1]));
 if (!routeKeys.size) {
   note('HIGH', 'wiring', 'the route table could not be read, so no page check happened',
     'launch-audit.mjs looks for `const ROUTE_TABLE` … `registerRoutes(ROUTE_TABLE)` in public/app.js');

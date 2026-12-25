@@ -159,6 +159,7 @@ function pick(system, prompt) {
   // Dispatching work to people. Mock spreads one placeholder assignment to each
   // of the first three people listed, so the plan → dispatch → nudge path is
   // demoable — and says on every line that a model did not choose it.
+  if (s.includes('[DEPUTY]')) return { say: '[mock] No model is connected, so there is nobody here to think. Direct commands still work.', done: true };
   if (s.includes('[CREW-PLAN]')) {
     const goal = ((prompt || '').match(/Goal: ([^\n]+)/) || [])[1] || 'the goal';
     const people = [...(prompt || '').matchAll(/^(\d+) \| ([^|]+) \|/gm)].slice(0, 3);

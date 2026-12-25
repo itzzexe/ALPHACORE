@@ -50,7 +50,7 @@ test('no handler takes the url for the person', () => {
 
 test('the route table is found, and it is the real one', () => {
   assert.ok(routeLines.length > 100, `only found ${routeLines.length} route lines — the parser has drifted`);
-  assert.ok(api.includes('handler(m.slice(1)'), 'the calling convention this test is built on still holds');
+  assert.ok(api.includes('perform(req.method, handler, m.slice(1), body, url, user)') && api.includes('handler(params, body, url, user)'), 'the calling convention this test is built on still holds');
 });
 
 test('no handler reads a capture group that cannot exist', () => {

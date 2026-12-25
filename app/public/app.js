@@ -31,6 +31,7 @@ import { renderCrew, renderMyWork } from '/departments/crew.js';
 import { renderMarkets, renderSymbol, renderPortfolio, renderNewsroom, renderLocalAI } from '/departments/markets.js';
 import { renderTrading, renderTradePlan } from '/departments/trading.js';
 import { renderGold } from '/departments/gold.js';
+import { renderControl, renderDeputy, renderInstitution } from '/departments/deputy.js';
 import { renderLearning } from '/departments/learning.js';
 import { renderDocument, renderAssuranceMap } from '/departments/assurance.js';
 import { renderProcRuns, renderIntake, renderMinutes, renderWhatsApp, renderPortal, renderBoardPack, renderInsider, renderSelfImprove } from '/departments/workday.js';
@@ -39,6 +40,7 @@ import { renderLiveData, renderEquity } from '/departments/horizon.js';
 import { renderRadar, renderAtlas, renderNaming } from '/departments/frontier.js';
 import { initMotion } from '/core/motion.js';
 import { startCommand } from '/core/command.js';
+import { startDeputy } from '/core/deputy.js';
 import { renderPolicies, renderIso, renderInternalAudit, renderTransformation, renderProduction, renderOpscenter, renderStrategy, renderInsurance, renderAml, renderRemit } from '/departments/enterprise.js';
 import { renderAcademy, renderAsk, renderDecisionDetail, renderDepartments, renderDesignDoc, renderDisputes, renderGraph, renderJourneyDetail, renderMemory, renderOffices, renderOrg, renderOverview, renderOwner, renderPackageSection, renderPeople, renderRecruiting, renderRequestDetail, renderSkills, renderSociety, renderSurfaceRoute, renderTrust, renderWorkstreamDetail } from '/departments/people.js';
 
@@ -481,6 +483,10 @@ const ROUTE_TABLE = {
   trading: { title: 'Trading floor — day trades, flat by the close', render: renderTrading, poll: 15000 },
   tradePlan: { title: 'Day trade', render: renderTradePlan, poll: 15000 },
   gold: { title: 'Gold desk — forecasts graded by the second', render: renderGold, poll: 2000 },
+  // No page poll: the conversation keeps itself current, and a redraw would eat what is being typed.
+  deputy: { title: 'Your deputy — say it, and it is done', render: renderDeputy },
+  control: { title: 'Control room — every rule, checked all the time', render: renderControl },
+  institution: { title: 'Institution kits — a whole organisation in one step', render: renderInstitution },
   newsroom: { title: 'Newsroom — technology, politics, the economy and the markets', render: renderNewsroom, poll: 30000 },
   localai: { title: 'Local AI — the model on the company’s own server', render: renderLocalAI, poll: 10000 },
   learning: { title: 'Learning — what it learned, and what stops a repeat', render: renderLearning, poll: 30000 },
@@ -1056,6 +1062,7 @@ async function boot() {
     navigate();
     connectLive();
     startCommand();
+    startDeputy();
   } catch (e) {
     showLogin();
     // Installed on a phone, this screen is also what you get in a lift or on a

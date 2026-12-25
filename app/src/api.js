@@ -97,6 +97,9 @@ import * as Portal from './portal.js';
 import * as BoardPack from './boardpack.js';
 import * as Insider from './insider.js';
 import * as SelfImprove from './selfimprove.js';
+import * as Deputy from './deputy.js';
+import * as Control from './control.js';
+import * as Institution from './institution.js';
 import * as Globe from './globe.js';
 import * as Missions from './missions.js';
 import * as HealthIndex from './healthindex.js';
@@ -2566,6 +2569,31 @@ const routes = [
   ['POST', /^\/api\/selfimprove\/rewrite\/(\d+)$/, (p, body, _u, user) => SelfImprove.decideRewrite({ id: Number(p[0]), verdict: need(body, 'verdict'), actor: `human:${user.username}` })],
   ['POST', /^\/api\/selfimprove\/version\/(\d+)\/revert$/, (p, _b, _u, user) => SelfImprove.revertVersion({ id: Number(p[0]), actor: `human:${user.username}` })],
   ['POST', /^\/api\/selfimprove\/mode$/, (_p, body, _u, user) => SelfImprove.setMode({ mode: need(body, 'mode'), actor: `human:${user.username}` })],
+  // --- The deputy: a colleague you talk to. Everything here is the speaker's own; there is no reading somebody else's. ---
+  ['GET', /^\/api\/deputy$/, (_p, _b, _u, user) => Deputy.state({ user })],
+  ['GET', /^\/api\/deputy\/since$/, (_p, _b, url, user) => Deputy.since({ user, after: url.searchParams.get('after') })],
+  ['GET', /^\/api\/deputy\/log$/, (_p, _b, _u, user) => Deputy.log({ user })],
+  ['GET', /^\/api\/deputy\/reports\/(\d+)$/, (p, _b, _u, user) => Deputy.getReport({ id: p[0], user })],
+  ['POST', /^\/api\/deputy\/say$/, async (_p, body, _u, user) => Deputy.say({ user, text: need(body, 'text'), spoken: Boolean(body.spoken), place: body.place || null, lang: body.lang || null })],
+  ['POST', /^\/api\/deputy\/hear$/, async (_p, body) => Deputy.hear({ audio: need(body, 'audio'), lang: body.lang || 'ar' })],
+  ['POST', /^\/api\/deputy\/actions\/(\d+)\/confirm$/, async (p, _b, _u, user) => Deputy.confirm({ user, id: p[0] })],
+  ['POST', /^\/api\/deputy\/actions\/(\d+)\/cancel$/, (p, _b, _u, user) => Deputy.cancel({ user, id: Number(p[0]) })],
+  ['POST', /^\/api\/deputy\/actions\/(\d+)\/undo$/, async (p, _b, _u, user) => Deputy.undo({ user, id: p[0] })],
+  ['POST', /^\/api\/deputy\/reports$/, (_p, body, _u, user) => Deputy.buildReport({ kind: need(body, 'kind'), user })],
+  ['POST', /^\/api\/deputy\/profile$/, (_p, body, _u, user) => Deputy.setProfile({ user, patch: body })],
+  ['POST', /^\/api\/deputy\/facts\/(\d+)\/forget$/, (p, _b, _u, user) => Deputy.forget({ user, id: p[0] })],
+  ['POST', /^\/api\/deputy\/seen$/, (_p, _b, _u, user) => Deputy.seen({ user })],
+  ['POST', /^\/api\/deputy\/clear$/, (_p, _b, _u, user) => Deputy.clearTalk({ user })],
+  // --- The control room: every rule the record must obey, and how much runs by itself ---
+  ['GET', /^\/api\/control$/, () => Control.overview()],
+  ['POST', /^\/api\/control\/sweep$/, (_p, _b, _u, user) => Control.sweep({ actor: `human:${user.username}` })],
+  ['POST', /^\/api\/control\/findings\/(\d+)\/accept$/, (p, body, _u, user) => Control.accept({ id: p[0], why: need(body, 'why'), until: need(body, 'until'), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/control\/steward$/, (_p, body, _u, user) => Control.setSteward({ username: need(body, 'username'), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/control\/dial$/, (_p, body, _u, user) => Control.setDial({ level: need(body, 'level'), actor: `human:${user.username}` })],
+  // --- Institution kits: the structure of a whole organisation, seen first and then applied ---
+  ['GET', /^\/api\/institution$/, () => Institution.overview()],
+  ['GET', /^\/api\/institution\/([a-z]+)$/, (p, _b, url) => Institution.preview({ kit: p[0], lang: url.searchParams.get('lang') || 'en' })],
+  ['POST', /^\/api\/institution\/([a-z]+)\/apply$/, (p, body, _u, user) => Institution.apply({ kit: p[0], lang: body.lang || 'en', actor: `human:${user.username}` })],
   // The command deck: the person's own console and the morning brief.
   ['GET', /^\/api\/deck\/brief$/, (_p, _b, _u, user) => Deck.brief(user)],
   ['GET', /^\/api\/deck\/broadcasts$/, (_p, _b, _u, user) => Broadcasts.unread(user.username)],
@@ -2879,6 +2907,12 @@ function permFor(m, path) {
   // Insider risk is not under *.view: alerts about colleagues are the security team's to read.
   if (path.startsWith('/api/insider')) return m === 'GET' ? 'insider.watch' : 'insider.manage';
   if (path.startsWith('/api/selfimprove')) return m === 'GET' ? 'selfimprove.view' : 'selfimprove.manage';
+  // Talking to the deputy is one power; what it then does is checked again, act by act, as the speaker.
+  if (path.startsWith('/api/deputy')) return m === 'GET' ? 'deputy.view' : 'deputy.use';
+  // How much the company does by itself is the owner's to say, as each of the switches behind the dial already is.
+  if (path === '/api/control/dial') return 'owner.rule';
+  if (path.startsWith('/api/control')) return m === 'GET' ? 'control.view' : 'control.manage';
+  if (path.startsWith('/api/institution')) return m === 'GET' ? 'institution.view' : 'institution.apply';
   // A person's own preferences and brief are theirs; reading the home page is the only right they need.
   if (path.startsWith('/api/deck/')) return 'dashboard.view';
   if (path.startsWith('/api/globe')) return 'globe.view';
@@ -3191,6 +3225,45 @@ export function atomicity() {
   };
 }
 
+/** Run one handler, inside a transaction where it can be held. */
+function perform(method, handler, params, body, url, user) {
+  const atomic = method !== 'GET' && !ASYNC_HANDLERS.has(handler);
+  return atomic ? atomically(() => handler(params, body, url, user)) : handler(params, body, url, user);
+}
+
+/** Every operation the platform has, for the deputy: the same table the server dispatches on. */
+export const operations = () => routes.map(([method, pattern, handler]) => ({ method, pattern, handler }));
+export { permFor };
+
+/**
+ * An operation called from inside the process, as a person.
+ *
+ * The deputy has no powers of its own: it knocks on the same door the console
+ * does, and the door checks the same permission and writes the same record.
+ * Refusals come back as `{ ok: false, error }` rather than thrown, because a
+ * refusal is something it has to say out loud.
+ */
+export async function invoke({ method, path, body = {}, user }) {
+  const url = new URL(path, 'http://internal');
+  const perm = permFor(method, url.pathname);
+  if (perm && !hasPerm(user, perm)) return { ok: false, status: 403, error: `permission required: ${perm}` };
+  const actorId = `human:${user.username}`;
+  const payload = { ...(body || {}), actor: actorId };
+  url.searchParams.set('actor', actorId);
+  for (const [m, pattern, handler] of routes) {
+    if (m !== method) continue;
+    const hit = url.pathname.match(pattern);
+    if (!hit) continue;
+    try {
+      const data = await perform(method, handler, hit.slice(1), payload, url, user);
+      if (data?.__raw) return { ok: true, status: 200, data: { file: data.__raw.filename } };
+      return { ok: true, status: 200, data };
+    } catch (err) { return { ok: false, status: err.status || 500, error: err.message }; }
+  }
+  return { ok: false, status: 404, error: 'no such operation' };
+}
+Deputy.wire({ invoke, operations, permFor });
+
 const SHARED_TTL = { '/api/stats': 5000, '/api/map': 10_000 };
 const sharedCache = new Map();
 
@@ -3238,10 +3311,7 @@ export async function handleApi(req, res, url, body, user) {
       // transaction would be a comment rather than a guarantee. So the ones that
       // can be atomic are, and the ones that cannot are counted rather than
       // quietly treated as if they were. `GET /api/atomicity` reports both.
-      const atomic = req.method !== 'GET' && !ASYNC_HANDLERS.has(handler);
-      const result = atomic
-        ? atomically(() => handler(m.slice(1), body, url, user))
-        : await handler(m.slice(1), body, url, user);
+      const result = await perform(req.method, handler, m.slice(1), body, url, user);
       if (result?.__raw) {
         res.writeHead(200, {
           'content-type': result.__raw.contentType,

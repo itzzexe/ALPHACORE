@@ -73,6 +73,10 @@ app/src/radar.js         the horizon radar; atlas.js the market atlas; naming.js
                          livedata.pull, whose second set of services is connectors/openworld.js; pages in public/departments/frontier.js
 app/src/equity.js        the cap table: eq_ledger rows (a correction is a negative row), grants vest by the calendar,
                          modelRound / exitWaterfall are arithmetic; issuing is `equity.issue`, human-only
+app/src/deputy.js        the deputy (chat and voice): deputy/lexicon.js patterns, risk.js weights, catalogue.js, reports.js; acts only
+                         through `invoke` in api.js, as the speaker; UI in public/core/deputy.js + services/voice.js
+app/src/control.js       the control room: CHECKS, the ladder, the automation dial; institution.js + institution/kits.js the
+                         ready structures; the three pages are public/departments/deputy.js, styles deputy.css, i18n-deputy.js
 app/src/selfimprove.js   the self-improvement loop (si_* tables, playbook_versions); the Coach is AGT-COACH-001, mock answers [COACH];
                          public/views/loopmap.js draws it — the Company map's first tab and #/selfimprove
 app/public/app.js        the route table for the console (key → { title, render, poll })
@@ -161,6 +165,13 @@ app/test/                node:test files, one per area
 - The gold desk ticks every second on its own clock (`goldTick`); keep each second small. Forecasts are graded on the
   in-memory one-second series, and its learned state (weights, bands, settings) lives in `gold_state`, not in memory
   alone. Its accuracy page leads with skill against "no change": percent error is always tiny at seconds.
+- The deputy has no powers of its own. A new route is `weighty` to it until `deputy/risk.js` says otherwise: add
+  anything that moves money, touches a job, signs or leaves the building to the grave lists, and secrets to `HANDS`.
+- What the deputy does is audited as the person with `via: deputy#<id>` in the payload (`audit.withVia`); what the
+  control room does by itself is audited as the system. Never swap them.
+- The deputy's page has no `poll`: the conversation keeps itself current, and a redraw would eat what is being typed.
+- A control check returns findings or throws; a throw is counted `unknown`. Never catch inside a check and return [].
+- `node -e "import('./src/…')"` without `ALPHACORE_DB` opens the real database. Set it first.
 - A connector that gains capabilities lists them in `added`; `seedConnectors` offers them to older installs only when
   their stored scopes still hold everything the driver had before.
 - The workforce map updates itself in place; `renderOverview` returns early while it is mounted so the page poll
