@@ -226,6 +226,21 @@ the whole thing.
 This is the honest way to run one vertical for a fortnight before it touches
 anybody.
 
+### Talking to the deputy
+
+Typing works at once. For speech, a browser gives the microphone only to
+`localhost` or an `https` address. Recognition is tried in this order:
+
+1. **On this server** — install whisper.cpp and give its model file at
+   `#/deputy` → Settings → Hearing on this server. Use a multilingual model for Arabic;
+   the `.en` files know English only. Nothing said leaves the machine.
+2. **On the device** — where the browser has its own recogniser for the language.
+3. **The browser maker's service** — only after the person agrees.
+
+It answers in a voice installed on the device; add an Arabic one in the
+system's language settings if there is none. Free conversation, beyond direct
+commands, needs a model: a provider key, or the local one at `#/localai`.
+
 ### What the platform will never do on its own
 
 Worth knowing before you leave it running overnight:
@@ -235,6 +250,8 @@ Worth knowing before you leave it running overnight:
   wallets are watch-only and payouts are signed outside.
 - Nobody outside the company is contacted in bulk unless they asked to hear
   from you. The request desk refuses that work and says so.
+- The deputy never moves money, changes a job or pay, signs, or writes to
+  anybody outside without a yes to that exact act, whatever its level.
 - Every outbound call passes the egress gate: scope, allowlist, quota,
   constitution, value ceiling, dry-run — and the intent is written to the audit
   chain *before* the call, so a blocked attempt leaves a record too.

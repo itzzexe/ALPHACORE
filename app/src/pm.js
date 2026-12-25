@@ -37,6 +37,8 @@ export function setProjectState(id, { state, actor }) {
 }
 
 // ---------- Tasks (agents are the workforce) ----------
+// The control room and the deputy raise tasks too, and the record must not say a person did.
+const actorKind = (actor) => (/^(human|agent):/.exec(String(actor || ''))?.[1] || (String(actor || '').includes(':') ? 'system' : 'human'));
 export function createTask({ title, details = null, projectId = null, assigneeType = 'human', assigneeId = null, priority = 'normal', dueDate = null, actor }) {
   if (!title?.trim()) throw new Error('title required');
   exec('INSERT INTO tasks (title, details, project_id, assignee_type, assignee_id, priority, due_date, created_by) VALUES (?,?,?,?,?,?,?,?)',
@@ -52,7 +54,7 @@ export function createTask({ title, details = null, projectId = null, assigneeTy
     });
     exec("UPDATE tasks SET run_id = ?, state = 'doing' WHERE id = ?", runId, id);
   }
-  audit({ actorType: 'human', actorId: actor, action: 'task.created', subjectType: 'task', subjectId: id, payload: { title: title.slice(0, 120), assigneeType, assigneeId, projectId } });
+  audit({ actorType: actorKind(actor), actorId: actor, action: 'task.created', subjectType: 'task', subjectId: id, payload: { title: title.slice(0, 120), assigneeType, assigneeId, projectId } });
   return one('SELECT * FROM tasks WHERE id = ?', id);
 }
 
@@ -65,7 +67,7 @@ export function setTaskState(id, { state, actor }) {
   const t = one('SELECT * FROM tasks WHERE id = ?', id);
   if (!t) throw new Error('task not found');
   exec(`UPDATE tasks SET state = ?, done_at = CASE WHEN ? = 'done' AND done_at IS NULL THEN datetime('now') ELSE done_at END WHERE id = ?`, state, state, id);
-  audit({ actorType: 'human', actorId: actor, action: `task.${state}`, subjectType: 'task', subjectId: id });
+  audit({ actorType: actorKind(actor), actorId: actor, action: `task.${state}`, subjectType: 'task', subjectId: id });
   return one('SELECT * FROM tasks WHERE id = ?', id);
 }
 

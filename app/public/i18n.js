@@ -16,6 +16,7 @@ import { AR_MKT } from '/i18n-markets.js';
 import { AR_ENT } from '/i18n-enterprise.js';
 import { AR_TRD } from '/i18n-trading.js';
 import { AR_GLD } from '/i18n-gold.js';
+import { AR_DEP } from '/i18n-deputy.js';
 
 export const LANGS = { en: 'English', ar: 'العربية' };
 const KEY = 'alphacore-lang';
@@ -31,6 +32,7 @@ export const DIV_AR = {
 };
 
 export const SECTION_AR = {
+  approvals: 'مكتب القرار', deputy: 'النائب', control: 'غرفة السيطرة', institution: 'قوالب المؤسسات',
   requests: 'مكتب الطلبات', agents: 'الوكلاء', workforce: 'القوى العاملة', runs: 'طابور التشغيل',
   pipelines: 'خطوط الإنتاج', providers: 'المزوّدون', artifacts: 'المخرجات', capacity: 'السعة',
   workstreams: 'دورات العمل',
@@ -1126,6 +1128,7 @@ Object.assign(AR, AR_MKT);
 Object.assign(AR, AR_ENT);
 Object.assign(AR, AR_TRD);
 Object.assign(AR, AR_GLD);
+Object.assign(AR, AR_DEP);
 
 export function t(s) {
   if (lang !== 'ar' || s == null) return s;

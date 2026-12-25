@@ -290,6 +290,14 @@ app/src/
                     calendar, convertibles; modelRound() and exitWaterfall() are arithmetic and change nothing
   selfimprove.js    the loop: tasks re-run as real runs, graded by a rubric in code, the Coach rewrites playbooks as
                     versions kept only if the next round scores no lower; mapData() feeds public/views/loopmap.js
+  deputy.js         say() turns words into acts: the lexicon first, a model second. Every act goes through api.invoke()
+                    as the speaker, so permFor and the handlers' own refusals apply; audit.withVia marks the chain
+                    entry `via: deputy#<action>`. The router is called directly, not as a run: a private
+                    conversation must not appear in the run queue
+  deputy/           lexicon.js the patterns · risk.js everyday, weighty, grave, hands · catalogue.js the operations a
+                    model may search · reports.js figures read from the record
+  control.js        CHECKS, the five-minute sweep, the ladder (found → told → task), accept() with an end date, the dial
+  institution.js    preview() and apply() over institution/kits.js; apply is idempotent and writes drafts, not rules
   uploads.js        files people hand the company, checked by their first bytes, fingerprinted
   …                 and one module per department: transformation, studio-production, opscenter,
                     strategy, insurance, aml among the newest

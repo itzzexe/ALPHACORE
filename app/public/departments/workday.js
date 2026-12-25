@@ -121,10 +121,13 @@ export async function renderIntake() {
     ${d.items.length ? `<table class="tbl"><tbody>${d.items.map((i) => `<tr><td><a href="#/intake?id=${i.id}">${esc(t(KIND_LABEL[i.kind]))} #${i.id}</a><div class="sub" dir="auto">${esc(i.file_name || t('pasted text'))} · ${esc(t(i.source))}</div></td>
       <td>${st(i.state)}${i.error ? `<div class="sub">${esc(i.error)}</div>` : ''}</td><td class="sub">${ago(i.created_at)}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${esc(t('Nothing read yet.'))}</div>`}</div>`;
   (async () => {
+    // Asking four programs takes a moment, and the person may have left the page by then.
+    const host = $('#in-tools');
+    if (!host) return;
     try {
       toolCache = toolCache || await api('/api/intake/tools');
-      $('#in-tools').innerHTML = ['tesseract', 'pdftoppm', 'ffmpeg', 'whisper'].map((k) => `<span class="chip ${toolCache[k] ? 'chip-ok' : 'chip-warn'}">${esc(k)} ${esc(t(toolCache[k] ? 'ready' : 'not installed'))}</span>`).join(' ');
-    } catch { $('#in-tools').innerHTML = ''; }
+      host.innerHTML = ['tesseract', 'pdftoppm', 'ffmpeg', 'whisper'].map((k) => `<span class="chip ${toolCache[k] ? 'chip-ok' : 'chip-warn'}">${esc(k)} ${esc(t(toolCache[k] ? 'ready' : 'not installed'))}</span>`).join(' ');
+    } catch { host.innerHTML = ''; }
   })();
   $('#in-new')?.addEventListener('submit', async (e) => {
     e.preventDefault();

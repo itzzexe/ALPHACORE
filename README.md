@@ -5,9 +5,9 @@
 ### An AI company operating system where agents can act, but cannot silently exceed their authority.
 
 **An entire AI-native company inside a single Node process.**
-Two hundred and seventeen departments across thirteen divisions, staffed by an AI workforce that drafts, builds,
+Two hundred and twenty departments across thirteen divisions, staffed by an AI workforce that drafts, builds,
 researches, sells, supports and **hires its own new employees** — reaching the real world through one guarded
-door, under 372 atomic permissions, with every consequential act written to a hash chain before it happens.
+door, under 378 atomic permissions, with every consequential act written to a hash chain before it happens.
 
 Two halves, kept apart on purpose. The **AI core** thinks and acts. The
 **enterprise core** records what is true — people, time, payroll, documents,
@@ -19,18 +19,18 @@ cannot do is any of that without a scope that permits it, a record that survives
 irreversible or costs money — a named person who said yes. The company runs itself; it does not answer to
 itself.
 
-<img src="https://img.shields.io/badge/departments-217-c0563a?style=flat-square" alt="217 departments">
+<img src="https://img.shields.io/badge/departments-220-c0563a?style=flat-square" alt="220 departments">
 <img src="https://img.shields.io/badge/divisions-13-a08f6a?style=flat-square" alt="13 divisions">
 <img src="https://img.shields.io/badge/cores-2_(AI_%2B_enterprise)-e07bd2?style=flat-square" alt="two cores: AI and enterprise">
-<img src="https://img.shields.io/badge/relationships-637-8d8477?style=flat-square" alt="637 declared relationships">
-<img src="https://img.shields.io/badge/API-1183_routes-4f9cf0?style=flat-square" alt="1183 API routes">
-<img src="https://img.shields.io/badge/permissions-372_atomic-e07bd2?style=flat-square" alt="372 atomic permissions">
+<img src="https://img.shields.io/badge/relationships-650-8d8477?style=flat-square" alt="650 declared relationships">
+<img src="https://img.shields.io/badge/API-1205_routes-4f9cf0?style=flat-square" alt="1205 API routes">
+<img src="https://img.shields.io/badge/permissions-378_atomic-e07bd2?style=flat-square" alt="378 atomic permissions">
 <img src="https://img.shields.io/badge/integrations-9_%2B_any_HTTP_API-2fd6a8?style=flat-square" alt="9 integrations plus any HTTP API">
 <img src="https://img.shields.io/badge/MCP-client_%2B_server-b78bff?style=flat-square" alt="MCP client and server">
 <img src="https://img.shields.io/badge/AI_providers-8_hosted_%2B_2_local-5ec3c9?style=flat-square" alt="8 hosted providers plus 2 local">
 <img src="https://img.shields.io/badge/audit-hash--chained-948b7d?style=flat-square" alt="hash-chained audit">
 <img src="https://img.shields.io/badge/chain-externally_witnessed-5d7f5f?style=flat-square" alt="externally witnessed chain">
-<img src="https://img.shields.io/badge/tests-670-78bf6d?style=flat-square" alt="670 tests">
+<img src="https://img.shields.io/badge/tests-697-78bf6d?style=flat-square" alt="697 tests">
 <img src="https://img.shields.io/badge/dependencies-1-78bf6d?style=flat-square" alt="one dependency">
 <img src="https://img.shields.io/badge/node-%E2%89%A522.5-cfa257?style=flat-square" alt="Node ≥ 22.5">
 <img src="https://img.shields.io/badge/licence-AGPL--3.0-948b7d?style=flat-square" alt="AGPL-3.0 licence">
@@ -57,7 +57,7 @@ where you watch both cores work — and every tunnel between them.*
 | [What this is](#what-this-is) · [What makes it different](#what-makes-it-different) | the argument |
 | [**A look inside**](#a-look-inside) · [**The architecture**](#the-architecture) · [The life of a run](#the-life-of-a-run) | screenshots, the drawing, the path every act takes |
 | [Quick start](#quick-start) · [First run](#first-run) · [Going live](#going-live) · [On a phone](#on-a-phone) | getting in |
-| [The company at a glance](#the-company-at-a-glance) · [How work moves](#how-work-moves-through-the-company) · [All 217 departments](#the-company--13-divisions-217-departments) | the shape |
+| [The company at a glance](#the-company-at-a-glance) · [How work moves](#how-work-moves-through-the-company) · [All 220 departments](#the-company--13-divisions-220-departments) | the shape |
 | [**The command deck**](#the-console) · [Live data](#the-world-outside-and-who-owns-the-company) · [The frontier](#the-frontier) · [The workforce improves itself](#the-workforce-improves-itself) | the newest floors: globe, live world, radar, atlas, naming, cap table |
 | [The engine room](#the-engine-room) · [The books](#the-books) · [Unit economics](#does-the-workforce-earn-its-keep) · [Standing orders](#standing-orders) · [Deep search](#deep-search) · [The outside world](#the-outside-world) · [The platform layer](#the-platform-layer) | the machinery |
 | [**The two cores**](#two-cores-one-company) · [The enterprise core](#the-enterprise-core) · [The bridges](#the-bridges) | the other galaxy |
@@ -119,6 +119,10 @@ real through the gate on the day they were taken. Dark theme, English, unless
 the caption says otherwise.
 
 <table>
+<tr>
+<td width="50%"><img src="docs/screenshots/deputy.webp" alt="The deputy's page: a conversation with an orb, an act waiting for a yes, and its reports beside it"><br><sub><b>Your deputy</b> — say it or type it; it acts with your permissions and asks before anything grave.</sub></td>
+<td width="50%"><img src="docs/screenshots/control-ar.webp" alt="The control room in Arabic: the automation dial, open findings and the board of checks"><br><sub><b>غرفة السيطرة</b> — 34 rules checked every five minutes, and one dial for how much runs by itself.</sub></td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/onboarding.webp" alt="The first-run journey: a welcome card over the blurred home page, four steps to name the company, place it, choose a focus and launch"><br><sub><b>First run</b> — four steps: name the company, place it on the globe, choose what you care about, launch.</sub></td>
 <td width="50%"><img src="docs/screenshots/globe.webp" alt="The globe page: every country the record touches lit, payment messages drawn as arcs from home, the space station and natural events on the sphere"><br><sub><b>The globe</b> — every country the record touches, payments as arcs, the night side, natural events, the space station.</sub></td>
@@ -369,10 +373,10 @@ flowchart TD
   COMMERCE["COMMERCE · 10<br/>pricing · sales · customers<br/>success · revenue loop"] --> CORE
   CAPITAL["CAPITAL · 24<br/>finance · reports · FinOps · treasury<br/>money desk · ledger · bookkeeping · unit economics"] --> CORE
   OPERATE["OPERATE · 25<br/>incidents · support · assets<br/>legal · contact centre"] --> CORE
-  TALENT["TALENT · 23<br/>people · recruiting · academy<br/>memory · the floor · skills"] --> CORE
+  TALENT["TALENT · 24<br/>people · recruiting · academy<br/>memory · the floor · skills"] --> CORE
   TRUST["TRUST · 15<br/>SOC · compliance · sustainability<br/>provenance · red team"] --> CORE
-  EXEC["EXECUTIVE · 9<br/>board · investor relations<br/>comms · operating rhythm"] --> CORE
-  GOVERN["GOVERN · 23<br/>constitution · oversight · audit · standing orders<br/>watchtower · time machine · backups"] --> CORE
+  EXEC["EXECUTIVE · 10<br/>board · investor relations<br/>comms · operating rhythm"] --> CORE
+  GOVERN["GOVERN · 24<br/>constitution · oversight · audit · standing orders<br/>watchtower · time machine · backups"] --> CORE
   classDef c1 fill:#c0563a,color:#f2f0ea,stroke:none
   classDef c2 fill:#b78bff,color:#14100c,stroke:none
   classDef c3 fill:#5ec3c9,color:#14100c,stroke:none
@@ -404,7 +408,7 @@ flowchart TD
 ```
 
 Every department declares what it hands to, reviews for, audits, and remembers.
-Those declarations are data, not decoration: **637 relationships** that the map
+Those declarations are data, not decoration: **650 relationships** that the map
 draws, the trace walks hop by hop, and the launch audit checks. A department
 joined to nothing is a finding, not a diagram problem.
 
@@ -476,7 +480,7 @@ what the lenses light up.
 
 ---
 
-## The company — 13 divisions, 217 departments
+## The company — 13 divisions, 220 departments
 
 <details open>
 <summary><b>ENGINE · 13</b> — the workforce and the work</summary>
@@ -484,7 +488,7 @@ what the lenses light up.
 **Request desk** · **Agents** · **Workforce** · **Run queue** · **Pipelines** ·
 **Providers** · **Artifacts** · **Capacity** · **Workstreams** · **Model chains**
 
-Where work is asked for and carried out. 63 AI employees seeded from
+Where work is asked for and carried out. 64 AI employees seeded from
 `config/agents.json`, each with a mission, a tier, a sensitivity class and a
 human owner — and more than that in any company that has been running a while,
 because recruiting hires its own. Runs are leased, attempted, retried with
@@ -583,7 +587,7 @@ messages, calls, voicemail and carrier webhooks verified by signature.
 </details>
 
 <details>
-<summary><b>TALENT · 23</b> — the workforce grows itself</summary>
+<summary><b>TALENT · 24</b> — the workforce grows itself</summary>
 
 **People** · **Org & personas** · **The society** · **Disputes** ·
 **Enablement** · **Recruiting** · **Academy** · **Agent memory** ·
@@ -610,7 +614,7 @@ finding is a blocker.
 </details>
 
 <details>
-<summary><b>EXECUTIVE · 9</b> — the long view</summary>
+<summary><b>EXECUTIVE · 10</b> — the long view</summary>
 
 **Board room** · **Investor relations** · **Internal comms** ·
 **Operating rhythm**
@@ -620,7 +624,7 @@ facts, internal announcements, and the rhythm that runs the day.
 </details>
 
 <details>
-<summary><b>GOVERN · 23</b> — the rules and the record</summary>
+<summary><b>GOVERN · 24</b> — the rules and the record</summary>
 
 **Harmony** · **Autopilot** · **Governance** · **Oversight** · **Scorecard** ·
 **Standing orders** · **Users & roles** · **Roles** · **Settings** ·
@@ -1075,7 +1079,7 @@ as a human who did not act.
 
 ### The workforce
 
-63 employees seeded from `config/agents.json`, each with a system prompt that
+64 employees seeded from `config/agents.json`, each with a system prompt that
 resolves `{{company}}` to your company's name. That is the starting roster, not
 a ceiling: recruiting opens roles and hires into the org, so a company that has
 been running for a while has more employees than this file describes, and the
@@ -1382,7 +1386,7 @@ department rather than buried in Settings.
 | **Anchors** | The chain's head witnessed by an RFC 3161 timestamping authority, outside this disk. Verifying the chain proves it agrees with *itself*, which is exactly what a rewritten record also does — anybody who owns the file can edit it and recompute every hash. This is the only check that cannot be forged locally. |
 | **Erasure** | Crypto-shredding: a person's data sealed under their own key, so erasing them destroys the key while every hash still verifies. A right to be forgotten inside a record that cannot forget. It reaches the intelligence tables, support, and the contact centre — including a call transcript and the recording of somebody's voice, which are the most sensitive things here and the easiest to miss, because a recording is not equal to the phone number an erasure request names. |
 | **The desk** | Everything waiting on a person, ordered by what it blocks. Batches are recorded as one act naming every item, never as a dozen entries that read like a dozen judgements. |
-| **Roles** | Seven templates over the 372 permissions, with each irreversible power in exactly one of them. |
+| **Roles** | Seven templates over the 378 permissions, with each irreversible power in exactly one of them. |
 | **Model chains** | Which model does the work, and a canary that must pass — on the same day, against the chain in service — before it changes. An untested chain cannot be promoted, and an inconclusive canary does not count as evidence. |
 | **Recall** | Local embeddings via ollama, so search finds "the tool that reads receipts" from "invoice OCR platform" — trigrams score that pair at 0.000. Nothing leaves the machine. |
 | **Deliverability** | DKIM signing, and a preflight that reads live DNS to say what a receiver would conclude. Plus whether a call may lawfully be recorded, by jurisdiction. |
@@ -1477,6 +1481,42 @@ order, running a server command, answering a data-subject request, filing tax.
 <td width="50%"><img src="docs/screenshots/markets.webp" alt="The markets desk and its daily brief"></td>
 </tr>
 </table>
+
+### The deputy, the control room and the kits
+
+**Your deputy** is a colleague you talk to or type to, on every page (**D** to
+open it, **V** to speak). It looks things up, hands out work, chases it, writes
+reports, opens pages and runs the console. It has no powers of its own: each act
+goes through the same route, permission and audit entry as the button would, in
+the speaker's name, marked as carried by the deputy.
+
+| | |
+|---|---|
+| **How far it goes alone** | Three levels: ask about everything, do the everyday, or do everything inside the company. The owner starts at the last, everybody else at the middle one. |
+| **What always takes a yes** | Money, somebody's job or pay, a signature, a rule the company runs by, and any word that leaves the building — at every level, because a sentence can be misheard. The yes is for one exact act, comes from the person who asked, and goes stale in ten minutes. Turning automation *down* needs no yes: a brake that asks is not one. |
+| **What it never does** | Passwords, keys, accounts and its own settings. It opens the page and the person does it there. |
+| **Words from outside** | After reading an e-mail, a ticket or a web page, every write in that turn waits for a yes, so a stranger's text cannot give orders. |
+| **Without a model** | Some thirty kinds of sentence in Arabic (as spoken in Baghdad too) and English are understood by pattern: instantly, for nothing, offline. Free conversation needs a model; until there is one it says so. |
+| **Voice** | Speech is recognised by whisper.cpp on this server when `WHISPER_MODEL` is set, else on the device where the browser can, else by the browser maker's own service — only after the person agrees to that, in words that say who receives it. No recording is kept. |
+| **Reports** | Company, people, work, projects, money and risk: read from the record when asked, printable, with no figure written by a model. A section the reader may not see is left out and named as left out. |
+
+**The control room** asks 34 questions of the whole record every five minutes —
+logins that outlived a job, work due from somebody on leave, a bill entered
+twice, a payment prepared and approved by one hand, a lapsed licence, a chain
+that does not verify. Nobody ticks a finding off; it leaves when the record is
+right. Until then it climbs: shown, told, then a task with a name on it. An
+exception needs a reason and an end date. A check that could not run counts as
+unknown, never as passed. Beside it is **one dial** — assisted, automatic,
+unattended — for how much the platform decides by itself. In no position does it
+release a payment, place a broker order, run a command on a server, answer a
+privacy request or file a tax line.
+
+**Institution kits** set up a company, a government directorate, a
+municipality, a hospital, a school, a bank, a charity or a factory in one step:
+units, posts, leave types, first policies as drafts, and the tasks only a person
+can do. Everything is shown before any of it exists, in Arabic or English, and
+applying again adds only what is missing. The leave days are a starting point,
+not anybody's law.
 
 ### The governance floor
 
@@ -1736,7 +1776,7 @@ what happens: `block` refuses, `gate` stops for a person, `warn` records.
   answers nothing about the company), and `/webhooks/*` — carrier callbacks
   from the phone network, which cannot hold a token and are authenticated by
   the carrier's own signature instead
-- **372 atomic permissions** across 179 families (`decisions.approve`,
+- **378 atomic permissions** across 182 families (`decisions.approve`,
   `treasury.payout`, `egress.grant`, …). The superadmin holds `*`
 - The launch audit checks that every permission the API demands exists in the
   catalogue — a route guarded by a permission nobody can hold is permanently
@@ -1750,7 +1790,7 @@ what happens: `block` refuses, `gate` stops for a person, `warn` records.
 
 ### The API
 
-**1183 routes** — all JSON, all
+**1205 routes** — all JSON, all
 permission-checked, all under `/api`.
 
 ```bash
@@ -1826,7 +1866,7 @@ presence, the live ticker, and floor chat.
 |---|---|
 | `npm start` | run the server |
 | `npm run dev` | run with `--watch` |
-| `npm test` | 670 tests, each on its own database file. The suite reports 373 cases: the boot matrix is one declaration that runs eight times. |
+| `npm test` | 697 tests, each on its own database file. The suite reports 373 cases: the boot matrix is one declaration that runs eight times. |
 | `npm run prove` | prove the outside-world layer end to end |
 | `npm run prove:platform` | prove the platform layer end to end |
 | `npm run seed` | sample agents, runs and a tribunal case (mock, $0) |
@@ -1918,11 +1958,11 @@ credential — keep them together.
 
 ```
 app/
-  src/                231 modules, ~65,900 lines
+  src/                239 modules, ~65,900 lines
     server.js         one process: HTTP + console + workers + scheduler + WS
-    db.js             379 tables, forward-only migrations
+    db.js             388 tables, forward-only migrations
     audit.js          the hash chain
-    auth.js           sessions, 372 permissions, password generation
+    auth.js           sessions, 378 permissions, password generation
     router.js         tier → provider chain, with reviewer separation
     policy.js         reservation-first budgets
     ledger.js         double-entry books: the chart, the journal, four statements
@@ -1957,6 +1997,10 @@ app/
     localai.js        the local model; engine.js runs llama.cpp itself
     nightshift.js     drafts that wait for the night model
     engineering/      the scanner, the review board, GitHub, the app builder
+    deputy.js         the deputy: words to acts, through the console's own routes;
+                      deputy/ holds the patterns, the weights and the reports
+    control.js        34 checks over the record, the ladder and the dial
+    institution.js    ready structures; institution/kits.js holds the eight
     core2/            the enterprise core: HR, finance, bank, ops, remittances
     policies.js       the governance floor; drafts.js how it asks for writing
     processruns.js    the working day: processes, intake, minutes, the portal
@@ -1988,7 +2032,7 @@ app/
     sweep.mjs         every page, both themes, both languages, two widths
   deploy/             a systemd unit, and Windows scripts that drain rather
                       than kill
-  test/               670 tests across fifty-five files
+  test/               697 tests across fifty-seven files
   config/             agents, providers, rituals
   data/               yours, not the project's — gitignored
   workspace/          what the workforce produced — gitignored
@@ -2012,7 +2056,7 @@ Nothing here is claimed from inspection. Every number is measured — including
 the numbers in this file.
 
 ```bash
-npm test                        # 670 tests
+npm test                        # 697 tests
 npm run prove                   # the outside world, end to end
 npm run prove:platform          # the platform layer, end to end
 node scripts/launch-audit.mjs   # 21 checks; non-zero exit on a blocker
@@ -2096,8 +2140,8 @@ that fetched nothing is reported as hollow and everything else is reported with
 its numbers. The current reading is **156 of 156 backed by a live endpoint, none
 erroring**, with three bare on a fresh database.
 
-**The browser sweep** opens all 217 departments in both themes and both
-languages, at 1440×900 and again at 390×844 — 868 renders each — and fails on a
+**The browser sweep** opens all 220 departments in both themes and both
+languages, at 1440×900 and again at 390×844 — 880 renders each — and fails on a
 blank page, a console error, a horizontal overflow, a request to any host but its
 own, **or any control without an accessible name**. An accessibility pass
 somebody runs once is a state the code leaves within a month.

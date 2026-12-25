@@ -215,6 +215,8 @@ export const PERMS = [
   'insider.watch', 'insider.manage', 'selfimprove.view', 'selfimprove.manage',
   'globe.view', 'missions.view', 'healthindex.view', 'whatif.view', 'whatif.manage', 'broadcasts.view', 'broadcasts.manage',
   'livedata.view', 'livedata.lookup', 'livedata.manage', 'equity.view', 'equity.manage', 'equity.issue',
+  // Talking to the deputy lends it nothing: it acts with the speaker's own keys.
+  'deputy.view', 'deputy.use', 'control.view', 'control.manage', 'institution.view', 'institution.apply',
   'radar.view', 'radar.manage', 'atlas.view', 'atlas.manage', 'naming.view', 'naming.manage',
 ];
 
@@ -625,6 +627,12 @@ export function endOtherSessions(userId, keepToken) {
   const u = one('SELECT username FROM users WHERE id = ?', userId);
   audit({ actorType: 'human', actorId: `human:${u.username}`, action: 'auth.sessions_ended', subjectType: 'user', subjectId: userId, payload: { ended: n } });
   return { ended: n };
+}
+
+/** An active person by name, for work the server does on their behalf while no request is open. */
+export function activeUser(username) {
+  const u = one("SELECT * FROM users WHERE username = ? AND status = 'active'", String(username || ''));
+  return u ? publicUser(u) : null;
 }
 
 function publicUser(u) {

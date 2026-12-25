@@ -48,6 +48,8 @@ const ICON = {
   all: '<path d="M4 5h6v6H4zM14 5h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
   atlas: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5"/>',
   missions: '<path d="M5 20V5"/><path d="M5 5h11l-2 3.5 2 3.5H5"/><circle cx="17.5" cy="18" r="2.5"/>',
+  deputy: '<circle cx="12" cy="12" r="3.6"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17M15.5 4.3a8.5 8.5 0 0 1 0 15.4"/>',
+  control: '<path d="M4 17a8.5 8.5 0 1 1 16 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.4"/>',
   globe: '<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.8 9h16.4M3.8 15h16.4"/>',
   pin: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
 };
@@ -110,6 +112,8 @@ function buildNav() {
   host.innerHTML = `
     ${item('#/', 'home', t('Home'))}
     ${item('#/approvals', 'waiting', t('Waiting on you'), '<span class="sx-badge" id="nav-waiting"></span>', 'data-div="approvals-top"')}
+    ${hasPermC('deputy.use') ? item('#/deputy', 'deputy', t('Your deputy')) : ''}
+    ${hasPermC('control.view') ? item('#/control', 'control', t('Control room')) : ''}
     ${item('#/ask', 'ask', t('Ask the company'))}
     ${item('#/mywork', 'mywork', t('My work'), '<span class="sx-badge ai" id="nav-mywork"></span>')}
     ${item('#/missions', 'missions', t('Missions'), '<span class="sx-badge ai" id="nav-missions"></span>')}
@@ -164,7 +168,7 @@ function applyCollapsed(on) {
 
 function markActiveNav() {
   const { key } = currentRoute();
-  const navKey = { '': 'home', approvals: 'waiting', ask: 'ask', mywork: 'mywork', departments: 'all', atlas: 'atlas' }[key];
+  const navKey = { '': 'home', approvals: 'waiting', ask: 'ask', mywork: 'mywork', departments: 'all', atlas: 'atlas', deputy: 'deputy', control: 'control', missions: 'missions', globe: 'globe' }[key];
   document.querySelectorAll('#sx-nav .sx-item').forEach((a) => {
     const on = a.dataset.nav === navKey;
     a.classList.toggle('on', on);

@@ -21,6 +21,7 @@ import { CATALOG, addPaletteCommands, onRender, openPalette, routeOf } from './s
 import { routes } from '../router/registry.js';
 import { t, lang, sectionName } from '/i18n.js';
 import { allCountries } from '../components/geo.js';
+import { deputyState, openDeputy, talk } from './deputy.js';
 
 let prefs = { pins: [], onboarded: true, focus: [], wall: [] };
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
@@ -171,12 +172,14 @@ export function openCapture(kind = null) {
 }
 
 // ----------------------------------------------------------------- keys --
-const GO = { h: '#/', w: '#/approvals', m: '#/missions', g: '#/globe', a: '#/atlas', i: '#/healthindex', s: '#/whatif', b: '#/broadcasts', t: '#/tasks', y: '#/mywork' };
-const GO_LABEL = { h: 'Home', w: 'Waiting on you', m: 'Missions', g: 'The globe', a: 'Company map', i: 'Health index', s: 'What if', b: 'Broadcasts', t: 'Tasks', y: 'My work' };
+const GO = { h: '#/', w: '#/approvals', m: '#/missions', g: '#/globe', a: '#/atlas', i: '#/healthindex', s: '#/whatif', b: '#/broadcasts', t: '#/tasks', y: '#/mywork', c: '#/control' };
+const GO_LABEL = { h: 'Home', w: 'Waiting on you', m: 'Missions', g: 'The globe', a: 'Company map', i: 'Health index', s: 'What if', b: 'Broadcasts', t: 'Tasks', y: 'My work', c: 'Control room' };
 export function openKeys() {
   overlay(`<h2>${esc(t('Keyboard'))}</h2><p>${esc(t('Everything has a key. Press g, then a letter, to go somewhere.'))}</p>
     <div class="m-keys">
       <div><span>${esc(t('Search or ask'))}</span><kbd class="m-k">Ctrl K</kbd></div>
+      <div><span>${esc(t('Your deputy'))}</span><kbd class="m-k">D</kbd></div>
+      <div><span>${esc(t('Speak to it'))}</span><kbd class="m-k">V</kbd></div>
       <div><span>${esc(t('Capture'))}</span><kbd class="m-k">N</kbd></div>
       <div><span>${esc(t('Pin this page'))}</span><kbd class="m-k">F</kbd></div>
       <div><span>${esc(t('Wall mode'))}</span><kbd class="m-k">Shift W</kbd></div>
@@ -199,6 +202,8 @@ function onKey(e) {
   }
   if (e.key === 'g') { pendingG = Date.now(); return; }
   if (e.key === '?') { e.preventDefault(); openKeys(); return; }
+  if (e.key === 'd') { e.preventDefault(); openDeputy(); return; }
+  if (e.key === 'v' && deputyState().ready) { e.preventDefault(); openDeputy(); talk(); return; }
   if (e.key === 'n') { e.preventDefault(); openCapture(); return; }
   if (e.key === 'f') { e.preventDefault(); togglePin(); return; }
   if (e.key === 'W') { e.preventDefault(); startWall(); return; }
@@ -262,7 +267,7 @@ export async function openSetup() {
     const nav = (nextLabel = 'Continue') => `<div class="m-nav">${at ? `<button type="button" class="btn btn-ghost" data-back>${esc(t('Back'))}</button>` : '<span></span>'}<button type="submit" class="btn btn-primary">${esc(t(nextLabel))}</button></div>`;
     if (step === 'welcome') {
       body.innerHTML = `<form class="m-stepbody"><div class="m-launch"><div class="m-orbit" aria-hidden="true"><i></i><i></i><i></i></div></div>
-        <h2>${esc(t('Welcome to the bridge'))}${currentUser?.displayName ? `, ${esc(currentUser.displayName)}` : ''}.</h2>
+        <h2>${esc(t('Welcome to the bridge'))}${currentUser?.displayName ? `${lang === 'ar' ? '،' : ','} ${esc(currentUser.displayName)}` : ''}.</h2>
         <p>${esc(t('From here you run the whole company: the AI workforce on one side, the people who answer for it on the other, and the world it trades with on the globe. Two minutes to set it up.'))}</p>${nav('Begin')}</form>`;
     } else if (step === 'company') {
       body.innerHTML = `<form class="m-stepbody"><h2>${esc(t('Your company'))}</h2>
@@ -274,9 +279,11 @@ export async function openSetup() {
         <div class="m-choices">${FOCUS.map((f) => `<label class="m-choice"><input type="checkbox" name="focus" value="${f.id}" ${data.focus.includes(f.id) ? 'checked' : ''}><span>${esc(t(f.label))}</span></label>`).join('')}</div>${nav()}</form>`;
     } else {
       body.innerHTML = `<form class="m-stepbody"><div class="m-launch"><div class="m-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
-        <h2>${esc(t('Ready for launch'))}</h2><p>${esc(t('Your deck is waiting, with the globe, the day’s brief and your first missions. Press N anywhere to capture something, ? for every key.'))}</p></div>${nav('Enter the deck')}</form>`;
+        <h2>${esc(t('Ready for launch'))}</h2><p>${esc(t('Your deck is waiting, with the globe, the day’s brief and your first missions. Press N anywhere to capture something, ? for every key.'))}</p>
+        ${hasPermC('institution.apply') ? `<p><a href="#/institution" data-kits>${esc(t('Or start from a ready structure: a ministry, a hospital, a school, a bank, a company…'))}</a></p>` : ''}</div>${nav('Enter the deck')}</form>`;
     }
     const form = body.querySelector('form');
+    body.querySelector('[data-kits]')?.addEventListener('click', () => { savePrefs({ onboarded: true }).catch(() => {}); closeOverlay(); });
     body.querySelector('[data-back]')?.addEventListener('click', () => { at -= 1; paint(); });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -329,6 +336,8 @@ export async function startCommand() {
   fab.addEventListener('click', () => openCapture());
   document.body.appendChild(fab);
   addPaletteCommands([
+    { label: 'Your deputy', kind: 'Do', keys: 'D', perm: 'deputy.use', run: openDeputy },
+    { label: 'Speak to it', kind: 'Do', keys: 'V', perm: 'deputy.use', run: () => { openDeputy(); talk(); } },
     { label: 'Capture something', kind: 'Do', keys: 'N', run: () => openCapture() },
     { label: 'Pin or unpin this page', kind: 'Do', keys: 'F', run: togglePin },
     { label: 'Keyboard shortcuts', kind: 'Do', keys: '?', run: openKeys },

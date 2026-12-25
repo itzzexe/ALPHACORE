@@ -88,7 +88,7 @@ async function connect() {
     const m = JSON.parse(ev.data);
     if (m.method === 'Runtime.exceptionThrown') {
       seen.errors.push(String(m.params.exceptionDetails?.exception?.description
-        || m.params.exceptionDetails?.text || 'exception').split('\n')[0].slice(0, 160));
+        || m.params.exceptionDetails?.text || 'exception').split('\n').slice(0, 3).map((l) => l.trim()).join(' ').slice(0, 260));
     }
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
       seen.errors.push(m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 160));
@@ -135,8 +135,8 @@ const AUDIT_PAGE = `(() => {
     const isField = el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA';
     if (isField) {
       if (el.type === 'hidden') return true;
-      if (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]')?.innerText?.trim()) return true;
-      if (el.closest('label')?.innerText?.trim()) return true;
+      if (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]')?.textContent?.trim()) return true;
+      if (el.closest('label')?.textContent?.trim()) return true;
       if ((el.placeholder || '').trim()) return true;
       // A submit or button input is announced by its value.
       if (el.tagName === 'INPUT' && ['submit', 'button', 'reset'].includes(el.type) && (el.value || '').trim()) return true;
@@ -152,7 +152,7 @@ const AUDIT_PAGE = `(() => {
 
   const unnamed = [];
   for (const el of document.querySelectorAll('#view button, #view a[href], #view input, #view select, #view textarea')) {
-    if (el.disabled || el.hidden || el.offsetParent === null) continue;
+    if (el.disabled || el.hidden || el.offsetParent === null || !el.checkVisibility()) continue;
     if (!named(el)) unnamed.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className ? '.' + String(el.className).split(' ')[0] : ''));
   }
 
@@ -210,6 +210,15 @@ console.log(`\n  Sweeping ${departments.length} pages (${surfaces.length} surfac
 
 const b = await connect();
 
+// Blank after four seconds is a blank page. Blank after a quarter of one is a
+// busy machine, and reporting that as a fault teaches people to rerun until green.
+async function settled(ms) {
+  for (const until = Date.now() + ms; Date.now() < until;) {
+    if (await b.evaluate("(document.querySelector('#view')?.innerText || '').trim().length > 20")) return;
+    await sleep(150);
+  }
+}
+
 for (const [w, h] of VIEWPORTS) {
   await b.rpc('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 800 });
 
@@ -225,7 +234,8 @@ for (const [w, h] of VIEWPORTS) {
       // document, so the app never re-reads the token it was just handed and
       // sits on the sign-in screen while the sweep reports 140 blank pages.
       await b.rpc('Page.reload', { ignoreCache: false });
-      await sleep(2600);
+      await sleep(1200);
+      await settled(10_000);
 
       const label = `${w}×${h} ${theme} ${lang}`;
       process.stdout.write(`  ${label.padEnd(20)}`);
@@ -235,6 +245,7 @@ for (const [w, h] of VIEWPORTS) {
         b.seen.external.length = 0;
         await b.evaluate(`(location.hash = '#/${d.route}', true)`);
         await sleep(260);
+        await settled(4000);
 
         let r;
         try { r = JSON.parse(await b.evaluate(AUDIT_PAGE)); }

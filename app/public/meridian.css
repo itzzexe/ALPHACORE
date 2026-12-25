@@ -36,6 +36,7 @@
   --sx-ai-strong: #07577a;
   --sx-ai-wash: rgba(10, 106, 147, 0.09);
   --sx-ai-ink: #ffffff;
+  --dp-core: #16224a; --dp-on-solar: #231300;
   --sx-human: #965000;
   --sx-human-bright: #e48a12;
   --sx-human-wash: rgba(228, 138, 18, 0.13);
@@ -92,6 +93,7 @@
   --sx-ai-strong: #8cefff;
   --sx-ai-wash: rgba(79, 227, 255, 0.11);
   --sx-ai-ink: #021219;
+  --dp-core: #dfe8ff; --dp-on-solar: #231300;
   --sx-human: #ffb547;
   --sx-human-bright: #ffc56b;
   --sx-human-wash: rgba(255, 181, 71, 0.12);

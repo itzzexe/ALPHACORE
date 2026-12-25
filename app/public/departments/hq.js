@@ -50,8 +50,8 @@ function heroCopy(d, b, name, today) {
   const lines = (b?.lines || []).slice(0, 6);
   return `
     <div class="deck-eyebrow"><span class="m-live" aria-hidden="true"></span>${esc(t('Live'))} · ${esc(today)}${d.company && d.company !== 'this company' ? ` · ${esc(d.company)}` : ''}</div>
-    <h2 class="deck-hello">${esc(greeting())}${name ? `, <em>${esc(name)}</em>` : ''}.</h2>
-    <p class="deck-sub">${b?.calm ? `<span class="deck-calm">${esc(t('Everything is in hand.'))}</span> ` : ''}${esc(t(lines.length ? 'This is what the record says this morning:' : 'Nothing in the record needs you right now. The company is running on its own.'))}</p>
+    <h2 class="deck-hello">${esc(greeting())}${name ? `${lang === 'ar' ? '،' : ','} <em>${esc(name)}</em>` : ''}.</h2>
+    <p class="deck-sub">${b?.calm ? `<span class="deck-calm">${esc(t('Everything is in hand.'))}</span> ` : ''}${esc(t(lines.length ? 'This is what the record says now:' : 'Nothing in the record needs you right now. The company is running on its own.'))}</p>
     ${lines.length ? `<ul class="deck-brief">${lines.map((l) => `<li><a class="t-${esc(l.tone || '')}" href="${esc(l.href)}"><b>${l.count}</b><span>${esc(t(l.text))}</span></a></li>`).join('')}</ul>` : ''}
     <div class="deck-actions">
       ${d.people.waiting ? `<a class="btn btn-human" href="#/approvals">${esc(t('Decide what waits'))} · ${d.people.waiting}</a>` : ''}

@@ -3,6 +3,7 @@
 // tampering — including via direct DB edits that bypass the triggers — is
 // detectable by recomputing the chain.
 import { createHash } from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { db, one, exec } from './db.js';
 
 const GENESIS = 'crucible-genesis';
@@ -14,6 +15,15 @@ function canon(obj) {
   return '{' + Object.keys(obj).sort().map((k) => JSON.stringify(k) + ':' + canon(obj[k])).join(',') + '}';
 }
 
+// Who carried the words. When a person tells the deputy to do something, the
+// person is the actor — they asked, and their permissions were checked — but
+// the hand was the deputy's, and a record that left that out would let nobody
+// tell a click from a sentence. So everything written while the deputy is
+// acting carries `via`, whatever module wrote it.
+const carrier = new AsyncLocalStorage();
+export const withVia = (via, fn) => carrier.run(via, fn);
+export const currentVia = () => carrier.getStore() || null;
+
 export function audit({ actorType, actorId, action, subjectType = null, subjectId = null, payload = null }) {
   // Normalize BEFORE hashing so the stored row and the recomputed body are
   // byte-identical: ids become strings (SQLite TEXT affinity would otherwise
@@ -22,6 +32,8 @@ export function audit({ actorType, actorId, action, subjectType = null, subjectI
   subjectId = subjectId === null || subjectId === undefined ? null : String(subjectId);
   actorId = String(actorId);
   payload = payload === null || payload === undefined ? null : JSON.parse(JSON.stringify(payload));
+  const via = currentVia();
+  if (via) payload = { ...(payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : payload == null ? {} : { value: payload }), via };
   const prev = one('SELECT hash FROM audit_log ORDER BY seq DESC LIMIT 1');
   const prevHash = prev ? prev.hash : GENESIS;
   const body = canon({ actorType, actorId, action, subjectType, subjectId, payload });

@@ -10,7 +10,7 @@
 //
 // Nothing under /api is cached, ever. A stale run count or a cached approval
 // queue is worse than an error message — it looks like the truth.
-const VERSION = 'alphacore-v19';
+const VERSION = 'alphacore-v20';
 
 // Enough to paint the shell and reach the login screen offline.
 //
@@ -41,6 +41,11 @@ const SHELL = [
   '/departments/frontier.js',
   '/departments/trading.js',
   '/departments/gold.js',
+  '/departments/deputy.js',
+  '/core/deputy.js',
+  '/services/voice.js',
+  '/services/pcm-worklet.js',
+  '/deputy.css',
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
@@ -51,6 +56,7 @@ const SHELL = [
   '/i18n-markets.js',
   '/i18n-trading.js',
   '/i18n-gold.js',
+  '/i18n-deputy.js',
   '/i18n-enterprise.js',
   '/core/dom.js',
   '/core/shell.js',

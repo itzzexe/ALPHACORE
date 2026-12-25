@@ -5721,6 +5721,113 @@ export function atomically(fn) {
 /** Whether anything is currently holding a transaction open. */
 export const inTransaction = () => savepointDepth > 0;
 
+// The deputy, the control room and the institution kits.
+db.exec(`
+-- One long conversation per person, as with a colleague. Sentences are the
+-- person's own and are deleted with their account's data, not kept on the chain.
+CREATE TABLE IF NOT EXISTS dep_messages (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  who         TEXT NOT NULL CHECK (who IN ('person','deputy')),
+  body        TEXT NOT NULL,
+  data        TEXT,                                   -- cards: lists, a page to open, a report
+  spoken      INTEGER NOT NULL DEFAULT 0,
+  turn_id     INTEGER,
+  seen        INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS dep_messages_user ON dep_messages (username, id);
+
+CREATE TABLE IF NOT EXISTS dep_turns (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  state       TEXT NOT NULL DEFAULT 'thinking',       -- thinking|done|failed
+  doing       TEXT,                                   -- what it is on now, for whoever is waiting
+  steps       INTEGER NOT NULL DEFAULT 0,
+  how         TEXT,                                   -- pattern|model|record
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  ended_at    TEXT
+);
+
+-- Every act the deputy took or proposed, with the exact call.
+CREATE TABLE IF NOT EXISTS dep_actions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  turn_id     INTEGER,
+  title       TEXT NOT NULL,
+  method      TEXT NOT NULL,
+  path        TEXT NOT NULL,
+  body        TEXT NOT NULL DEFAULT '{}',
+  risk        TEXT NOT NULL,                          -- everyday|weighty|grave|hands
+  state       TEXT NOT NULL DEFAULT 'waiting',        -- waiting|done|failed|cancelled|expired|undone
+  result      TEXT,
+  undo        TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  decided_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS dep_actions_user ON dep_actions (username, state, id);
+
+CREATE TABLE IF NOT EXISTS dep_profiles (
+  username    TEXT PRIMARY KEY,
+  profile     TEXT NOT NULL DEFAULT '{}',
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS dep_facts (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT NOT NULL,
+  fact        TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS dep_reports (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind        TEXT NOT NULL,
+  data        TEXT NOT NULL,
+  created_by  TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- What the control room found, from the first time it was seen until it was gone.
+CREATE TABLE IF NOT EXISTS ctl_findings (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  check_id    TEXT NOT NULL,
+  key         TEXT NOT NULL,
+  level       TEXT NOT NULL,                          -- crit|warn|info
+  what        TEXT NOT NULL,
+  href        TEXT NOT NULL,
+  state       TEXT NOT NULL DEFAULT 'open',           -- open|resolved|accepted
+  step        INTEGER NOT NULL DEFAULT 0,             -- 0 shown, 1 told, 2 made a task
+  task_id     INTEGER,
+  why         TEXT,
+  accepted_by TEXT,
+  accepted_until TEXT,
+  first_seen  TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen   TEXT NOT NULL DEFAULT (datetime('now')),
+  resolved_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ctl_findings_live ON ctl_findings (check_id, key) WHERE state != 'resolved';
+
+CREATE TABLE IF NOT EXISTS ctl_sweeps (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  checked     INTEGER NOT NULL,
+  unknown     INTEGER NOT NULL DEFAULT 0,
+  open        INTEGER NOT NULL,
+  found       INTEGER NOT NULL,
+  cleared     INTEGER NOT NULL,
+  acted       INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS org_kits (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  kit         TEXT NOT NULL,
+  made        TEXT NOT NULL,
+  applied_by  TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+
 // Indexes for the questions the clocks ask every few seconds. Without them a
 // production database with fourteen thousand runs and twenty thousand notices
 // answered each one by reading the whole table, and the clocks between them

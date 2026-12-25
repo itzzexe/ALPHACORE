@@ -125,7 +125,7 @@ test('the desk forecasts every horizon, writes it down first, and grades it when
   assert.ok(p.due_at === p.made_at + 30_000);
   assert.ok(p.low95 <= p.low80 && p.low80 <= p.ens && p.ens <= p.high80 && p.high80 <= p.high95, 'bands nest');
   assert.ok(Math.abs(p.err - (p.ens - p.actual)) < 1e-9);
-  const board = G.scoreboard({ days: 1 });
+  const board = G.scoreboard({ days: 1, now });
   const s5 = board.find((h) => h.horizon === 5);
   for (const m of ['naive', 'drift', 'momentum', 'meanrev', 'ar', 'ens']) assert.ok(s5.models[m]?.n > 20, m);
   assert.equal(s5.models.naive.skillPct, null, 'no change is the yardstick, not a contestant');
@@ -133,7 +133,7 @@ test('the desk forecasts every horizon, writes it down first, and grades it when
 
 test('on a tape with a pattern in it, the desk finds the pattern and puts its weight there', async () => {
   await run(900);
-  const s5 = G.scoreboard({ days: 1 }).find((h) => h.horizon === 5);
+  const s5 = G.scoreboard({ days: 1, now }).find((h) => h.horizon === 5);
   assert.ok(s5.models.ar.skillPct > 0, `the autoregression beats no change: ${s5.models.ar.skillPct}%`);
   const top = Object.entries(s5.weights).sort((a, b) => b[1] - a[1])[0][0];
   assert.equal(top, 'ar', JSON.stringify(s5.weights));
@@ -143,9 +143,9 @@ test('on a tape with a pattern in it, the desk finds the pattern and puts its we
 });
 
 test('a restart forgets nothing it learned', async () => {
-  const before = G.scoreboard({ days: 1 }).find((h) => h.horizon === 5).weights.ar;
+  const before = G.scoreboard({ days: 1, now }).find((h) => h.horizon === 5).weights.ar;
   G._restart();
-  const after = G.scoreboard({ days: 1 }).find((h) => h.horizon === 5).weights.ar;
+  const after = G.scoreboard({ days: 1, now }).find((h) => h.horizon === 5).weights.ar;
   assert.ok(Math.abs(before - after) < 1e-9);
   await run(5);
 });
