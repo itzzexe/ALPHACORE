@@ -1,5 +1,5 @@
 // Rows in, a small table out: the arithmetic behind every tile on a dashboard.
-import { Calc, Err, key } from './formula.js';
+import { Calc, Err, fromSerial, key, show, unkey } from './formula.js';
 
 const n = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v.replace(/,/g, ''))) ? Number(v.replace(/,/g, '')) : null);
 export const HOWS = [['sum', 'Total'], ['avg', 'Average'], ['count', 'How many'], ['distinct', 'How many different'], ['min', 'Smallest'], ['max', 'Largest']];
@@ -29,5 +29,14 @@ export function derive(table, name, formula) {
   const cells = {}; const calc = new Calc({ sheets: [{ name: 'row', cells }] }); let miss = null; const f = `=${formula.replace(/^=/, '').replace(/\[([^\]]+)\]/g, (_m, c) => { const i = table.columns.findIndex((k) => k.toLowerCase() === c.trim().toLowerCase()); if (i < 0) miss = c; return key(0, Math.max(0, i)); })}`; if (miss) throw new Error('One of the columns in that formula is not in this table'); const at = key(1, 0);
   const rows = table.rows.map((r) => { for (const k in cells) delete cells[k]; r.forEach((v, i) => { cells[key(0, i)] = { v: n(v) ?? v }; }); cells[at] = { f }; calc.reset(); const v = calc.value(0, at); return [...r, v instanceof Err ? null : v]; }); return { ...table, columns: [...table.columns, name], rows };
 }
-/** The first row with anything in it names the columns. */
-export function fromRows(rows) { const all = rows.filter((r) => r.some((v) => v != null && v !== '')); const head = all[0] || []; const w = all.reduce((a, r) => Math.max(a, r.length), 0); const used = new Set(); const columns = Array.from({ length: w }, (_x, i) => { let c = String(head[i] ?? '').trim() || `${i + 1}`; while (used.has(c)) c += ' ·'; used.add(c); return c; }); return { columns, rows: all.slice(1, 50_001).map((r) => columns.map((_c, i) => r[i] ?? null)) }; }
+/** A page of a workbook as rows of values, with every formula worked out and dates as dates. */
+export function rowsOf(book, i = 0) { const calc = new Calc(book); const out = []; for (const k in book.sheets[i]?.cells || {}) { const p = unkey(k); if (!p || p.r > 50_000 || p.c > 200) continue; const c = book.sheets[i].cells[k]; const v = calc.value(i, k); (out[p.r] ||= [])[p.c] = v instanceof Err ? null : typeof v === 'number' && /y/i.test(c.s?.nf || '') ? fromSerial(v).toISOString().slice(0, 10) : typeof v === 'boolean' ? show(v) : v; } return Array.from(out, (r) => Array.from(r || [], (v) => v ?? null)); }
+const has = (v) => v != null && v !== '';
+/** The line at the foot that adds up the others. Counted as data it would double every sum. */
+export const isTotal = (row) => { const i = row.findIndex(has); return i >= 0 && /^(grand |sub)?totals?$|^sum$|^(ال)?(مجموع|[إا]جمالي)( (الكلي|العام|الكل))?$/i.test(String(row[i]).trim().replace(/[:：]$/, '')) && row.slice(i + 1).some((v) => typeof v === 'number'); };
+/** The first row that holds more than a heading names the columns; an empty column is where the table ends and somebody's notes begin. */
+export function fromRows(rows) {
+  const all = rows.filter((r) => r.some(has)); while (all.length > 2 && all[0].filter(has).length === 1 && all[1].filter(has).length > 1) all.shift(); if (all.length > 2 && isTotal(all.at(-1))) all.pop();
+  const wide = all.reduce((a, r) => Math.max(a, r.length), 0); const lone = (i) => !all.some((r) => has(r[i])); const from = Math.max(0, (all[0] || []).findIndex(has)); let w = from; while (w < wide && !lone(w)) w++; const at = Array.from({ length: Math.max(0, w - from) }, (_x, i) => from + i);
+  const used = new Set(); const columns = at.map((q, i) => { let c = String(all[0][q] ?? '').trim() || `${i + 1}`; while (used.has(c)) c += ' ·'; used.add(c); return c; }); return { columns, rows: all.slice(1, 50_001).map((r) => at.map((i) => r[i] ?? null)) };
+}

@@ -74,6 +74,8 @@ export function riskOf(method, path, perm, body = null) {
   // A task's state is the most ordinary thing there is to change, and it changes back.
   if (/^\/api\/tasks\/\d+\/state$/.test(path)) return body?.state === 'cancelled' ? 'weighty' : 'everyday';
   if (/^\/api\/crew\/assignments\/\d+\/move$/.test(path)) return ['cancel', 'reassign', 'approve', 'return'].includes(body?.action) ? 'weighty' : 'everyday';
+  // Their own file, and the version before is always kept.
+  if (/^\/api\/papers\/\d+\/change$/.test(path)) return 'everyday';
   if (EVERYDAY_VERBS.test(path)) return 'everyday';
   // Posting to a collection creates one thing in it: no id in the path, no verb after it.
   if (!/\d/.test(path.replace(/core2/, '')) && path.split('/').length <= (path.startsWith('/api/core2') ? 5 : 4)) return 'everyday';

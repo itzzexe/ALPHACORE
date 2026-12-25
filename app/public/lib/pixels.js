@@ -56,3 +56,15 @@ export function alike(img, seeds, { spread = 32, touching = true } = {}) {
   }
   return out;
 }
+/**
+ * What somebody means by "make it look better": the darkest and lightest half
+ * per cent become black and white, the middle is brought towards the middle,
+ * and the colours are lifted a little. A picture that already fills the range
+ * is left nearly alone, so asking twice does not ruin it.
+ */
+export function auto(img) {
+  const h = new Uint32Array(256); let n = 0; each(img.data, (d, i) => { h[Math.round(lum(d[i], d[i + 1], d[i + 2]))]++; n++; }); if (!n) return; const edge = n * 0.005;
+  let lo = 0; let hi = 255; for (let s = 0; lo < 255 && (s += h[lo]) < edge;) lo++; for (let s = 0; hi > 0 && (s += h[hi]) < edge;) hi--; lo = Math.min(lo, 70); hi = Math.max(hi, 170); if (hi - lo < 40) return;
+  let s = 0; let mid = lo; while (mid < hi && (s += h[mid]) < n / 2) mid++; const m = Math.min(0.75, Math.max(0.25, (mid - lo) / (hi - lo))); const g = Math.min(1.25, Math.max(0.75, Math.log(0.5) / Math.log(m)));
+  levels(img, { black: lo, white: hi, mid: 100 / (1 + (g - 1) * 0.6) }); const stretch = (255 / (hi - lo) - 1) * 40; hue(img, { sat: Math.min(14, 4 + stretch) });
+}

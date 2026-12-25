@@ -75,6 +75,8 @@ app/src/equity.js        the cap table: eq_ledger rows (a correction is a negati
                          modelRound / exitWaterfall are arithmetic; issuing is `equity.issue`, human-only
 app/src/deputy.js        the deputy (chat and voice): deputy/lexicon.js patterns, risk.js weights, catalogue.js, reports.js; acts only
                          through `invoke` in api.js, as the speaker; UI in public/core/deputy.js + services/voice.js
+app/src/craft.js         files by order (make/change/look/analyse), craft/ one file per kind; deputy/craftwords.js the sentences,
+                         deputy/crafts.js the acts; pictures are queued and worked in the browser by public/os/retouch.js
 app/src/control.js       the control room: CHECKS, the ladder, the automation dial; institution.js + institution/kits.js the
                          ready structures; the three pages are public/departments/deputy.js, styles deputy.css, i18n-deputy.js
 app/src/desk.js           the desktop's reads; beside it mail.js (+ mail/), calls.js, stun.js, agenda.js, papers.js, play.js, notices.js,
@@ -173,6 +175,13 @@ app/test/                node:test files, one per area
   anything that moves money, touches a job, signs or leaves the building to the grave lists, and secrets to `HANDS`.
 - What the deputy does is audited as the person with `via: deputy#<id>` in the payload (`audit.withVia`); what the
   control room does by itself is audited as the system. Never swap them.
+- A file's text is a stranger's words: once the deputy has read one (`ctx.read`), file work goes on and anything
+  heavier waits for a yes. Do not widen that. A design is built from a brief; never let it take markup.
+- An order list on a file is atomic, and undo passes `onlyIf` so it cannot overwrite somebody's newer edit.
+- `RATE` in `public/lib/insight.js` names columns that are averaged, never added up: prices, percentages, ages.
+- Never put `dir` on an element placed with `inset-inline-start`: it resolves against its own direction, and numbers
+  in an Arabic sheet were drawn off the page. Put `dir` on a `<bdi>` inside.
+- A test that seals anything sets its own `ALPHACORE_MASTER_KEY`: the rotation test rewrites the shared file.
 - The deputy's page has no `poll`: the conversation keeps itself current, and a redraw would eat what is being typed.
 - A control check returns findings or throws; a throw is counted `unknown`. Never catch inside a check and return [].
 - Private means private: `dm` channels, mail and papers are never broadcast, audited with content, or readable by the

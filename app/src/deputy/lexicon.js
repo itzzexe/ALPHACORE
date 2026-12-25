@@ -166,8 +166,9 @@ const GLOSS = {
   نشر: 'deploy publish', حادث: 'incident', حادثه: 'incident', تذكره: 'ticket', شكوي: 'ticket grievance', دعم: 'ticket helpdesk', خطر: 'risk', مخاطر: 'risks',
   سياسه: 'policies', اجراء: 'procruns policies', قرار: 'decision', اجتماع: 'meeting minutes', محضر: 'minutes', ميزانيه: 'budget', مخزون: 'stock', مخزن: 'warehouse stock',
   شراء: 'procurement', اشتري: 'procurement', تحويل: 'transfer', بنك: 'bank', قيد: 'journal', ضريبه: 'tax', توظيف: 'vacancies recruiting', وظيفه: 'vacancies position', تدريب: 'course academy',
-  دوره: 'course', تقييم: 'review', حضور: 'time checkin', دوام: 'shift time', ورديه: 'shift', اعلان: 'broadcast', تعميم: 'broadcast letter', رساله: 'message', ايميل: 'message comms', كتاب: 'letter',
+  دوره: 'course', تقييم: 'review', حضور: 'time checkin', دوام: 'shift time', ورديه: 'shift', اعلان: 'broadcast', تعميم: 'broadcast letter', رساله: 'message', ايميل: 'mail comms', كتاب: 'letter',
   وثيقه: 'docs', مستند: 'docs', هدف: 'objectives', اهداف: 'objectives', تحليل: 'insights', بحث: 'hunt', ابحث: 'hunt', سوق: 'markets', ذهب: 'gold', تداول: 'trading', سهم: 'equity portfolio',
+  ملف: 'papers', ملفات: 'papers', اكسل: 'papers', جدول: 'papers', صوره: 'papers', صور: 'papers', شرايح: 'papers', شعار: 'papers', بوستر: 'papers', داشبورد: 'papers', موعد: 'agenda', مواعيد: 'agenda', تقويم: 'agenda', اتصل: 'calls', اتصال: 'calls', بريد: 'mail',
   نسخه: 'backup', احتياطيه: 'backup', صيانه: 'workorder', سياره: 'vehicle', قاعه: 'room booking', حجز: 'booking', قضيه: 'legalcases', رخصه: 'license', ترخيص: 'license', التزام: 'obligation',
   لجنه: 'committee', عهده: 'custody', تامين: 'insurance', تطبيق: 'appbuilder forge', برنامج: 'forge appbuilder', كود: 'forge reviews', مراجعه: 'reviews', ذاكره: 'memory', معرفه: 'knowledge', وكيل: 'agents', وكلاء: 'agents', اداء: 'reviews workload', عمل: 'crew', اسبوع: 'sprint', سيناريو: 'whatif', صحه: 'healthindex',
 };

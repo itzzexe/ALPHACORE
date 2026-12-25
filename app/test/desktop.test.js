@@ -10,6 +10,8 @@ import path from 'node:path';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-'));
 process.env.ALPHACORE_DB ||= path.join(tmp, 'test.db');
+// Its own master key: the rotation test rotates the shared file while this one runs.
+process.env.ALPHACORE_MASTER_KEY = Buffer.alloc(48, 32).toString('base64');
 process.env.ALPHACORE_MAIL_DIR = path.join(tmp, 'mail');
 process.env.ALPHACORE_SURF_DIR = path.join(tmp, 'surf');
 process.env.ALPHACORE_MOCK = 'true';

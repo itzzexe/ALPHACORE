@@ -263,6 +263,11 @@ It answers in a voice installed on the device; add an Arabic one in the
 system's language settings if there is none. Free conversation, beyond direct
 commands, needs a model: a provider key, or the local one at `#/localai`.
 
+It also works on files: attach, drop or paste one and say what to do with it.
+Sheets, totals, charts, analysis, designs and pictures work without a model;
+free writing needs one, and the file's contents then go to that model. Choose
+the local one if they must stay on the machine.
+
 ### What the platform will never do on its own
 
 Worth knowing before you leave it running overnight:

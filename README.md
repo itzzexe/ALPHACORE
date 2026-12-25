@@ -23,14 +23,14 @@ itself.
 <img src="https://img.shields.io/badge/divisions-13-a08f6a?style=flat-square" alt="13 divisions">
 <img src="https://img.shields.io/badge/cores-2_(AI_%2B_enterprise)-e07bd2?style=flat-square" alt="two cores: AI and enterprise">
 <img src="https://img.shields.io/badge/relationships-669-8d8477?style=flat-square" alt="669 declared relationships">
-<img src="https://img.shields.io/badge/API-1259_routes-4f9cf0?style=flat-square" alt="1259 API routes">
+<img src="https://img.shields.io/badge/API-1264_routes-4f9cf0?style=flat-square" alt="1264 API routes">
 <img src="https://img.shields.io/badge/permissions-382_atomic-e07bd2?style=flat-square" alt="382 atomic permissions">
 <img src="https://img.shields.io/badge/integrations-9_%2B_any_HTTP_API-2fd6a8?style=flat-square" alt="9 integrations plus any HTTP API">
 <img src="https://img.shields.io/badge/MCP-client_%2B_server-b78bff?style=flat-square" alt="MCP client and server">
 <img src="https://img.shields.io/badge/AI_providers-8_hosted_%2B_2_local-5ec3c9?style=flat-square" alt="8 hosted providers plus 2 local">
 <img src="https://img.shields.io/badge/audit-hash--chained-948b7d?style=flat-square" alt="hash-chained audit">
 <img src="https://img.shields.io/badge/chain-externally_witnessed-5d7f5f?style=flat-square" alt="externally witnessed chain">
-<img src="https://img.shields.io/badge/tests-731-78bf6d?style=flat-square" alt="731 tests">
+<img src="https://img.shields.io/badge/tests-745-78bf6d?style=flat-square" alt="745 tests">
 <img src="https://img.shields.io/badge/dependencies-1-78bf6d?style=flat-square" alt="one dependency">
 <img src="https://img.shields.io/badge/node-%E2%89%A522.5-cfa257?style=flat-square" alt="Node ≥ 22.5">
 <img src="https://img.shields.io/badge/licence-AGPL--3.0-948b7d?style=flat-square" alt="AGPL-3.0 licence">
@@ -1512,6 +1512,25 @@ What a person writes in private stays private: direct messages, mail and files
 reach neither the audit chain nor the owner. The chain records that a letter
 left the building, never what it said. The deputy asks before a letter goes out.
 
+**The deputy works at the desk.** Attach a file to the conversation, or drop or
+paste one in, and say what should happen to it: *add a column Total = Quantity ×
+Price*, *sort by total and draw a chart*, *arrange these pictures*, *design a
+poster for the opening*, *analyse this file*. The result is an ordinary file in
+your drawer, with an earlier version behind it.
+
+| It can | How | Where it stops |
+|---|---|---|
+| **Fill sheets** | Rows, cells, columns by formula, totals, sorting, corrections, charts. Unit prices are left out of a totals row. | |
+| **Analyse** | Totals, averages, groups, trends, odd values and repeated rows, worked out by arithmetic and said in words; a dashboard on request. | The figures are never a model's. |
+| **Write and present** | Documents and slides. | Without a model it lays out the headings you name and leaves the text to you. |
+| **Design** | Posters, posts, banners, cards, certificates, invitations and logos as editable vector drawings. | From layouts of its own. It does not generate images, and an attached picture is not placed inside a design. |
+| **Work on pictures** | Several on one page, black and white, light, crop, turn, words on top, a plain background removed. | The work happens in your browser, so the console must be open. It does not see what a picture shows. |
+| **Use the rest** | Files, sharing, calls, appointments, the browser, any program by name. | A letter always waits for a yes. |
+
+*Undo* takes the last change back, and refuses if somebody has edited the file
+since. Ask for work on a file with a model connected, and its contents go to
+that model's provider.
+
 ### The deputy, the control room and the kits
 
 **Your deputy** is a colleague you talk to or type to, on every page (**D** to
@@ -1526,7 +1545,7 @@ the speaker's name, marked as carried by the deputy.
 | **What always takes a yes** | Money, somebody's job or pay, a signature, a rule the company runs by, and any word that leaves the building — at every level, because a sentence can be misheard. The yes is for one exact act, comes from the person who asked, and goes stale in ten minutes. Turning automation *down* needs no yes: a brake that asks is not one. |
 | **What it never does** | Passwords, keys, accounts and its own settings. It opens the page and the person does it there. |
 | **Words from outside** | After reading an e-mail, a ticket or a web page, every write in that turn waits for a yes, so a stranger's text cannot give orders. |
-| **Without a model** | Some thirty kinds of sentence in Arabic (as spoken in Baghdad too) and English are understood by pattern: instantly, for nothing, offline. Free conversation needs a model; until there is one it says so. |
+| **Without a model** | Nearly sixty kinds of sentence in Arabic (as spoken in Baghdad too) and English are understood by pattern: instantly, for nothing, offline. Free conversation needs a model; until there is one it says so. |
 | **Voice** | Speech is recognised by whisper.cpp on this server when `WHISPER_MODEL` is set, else on the device where the browser can, else by the browser maker's own service — only after the person agrees to that, in words that say who receives it. No recording is kept. |
 | **Reports** | Company, people, work, projects, money and risk: read from the record when asked, printable, with no figure written by a model. A section the reader may not see is left out and named as left out. |
 
@@ -1820,7 +1839,7 @@ what happens: `block` refuses, `gate` stops for a person, `warn` records.
 
 ### The API
 
-**1259 routes** — all JSON, all
+**1264 routes** — all JSON, all
 permission-checked, all under `/api`.
 
 ```bash
@@ -1896,7 +1915,7 @@ presence, the live ticker, and floor chat.
 |---|---|
 | `npm start` | run the server |
 | `npm run dev` | run with `--watch` |
-| `npm test` | 731 tests, each on its own database file. The suite reports 373 cases: the boot matrix is one declaration that runs eight times. |
+| `npm test` | 745 tests, each on its own database file. The suite reports 373 cases: the boot matrix is one declaration that runs eight times. |
 | `npm run prove` | prove the outside-world layer end to end |
 | `npm run prove:platform` | prove the platform layer end to end |
 | `npm run seed` | sample agents, runs and a tribunal case (mock, $0) |
@@ -1988,7 +2007,7 @@ credential — keep them together.
 
 ```
 app/
-  src/                255 modules, ~70,300 lines
+  src/                264 modules, ~70,300 lines
     server.js         one process: HTTP + console + workers + scheduler + WS
     db.js             403 tables, forward-only migrations
     audit.js          the hash chain
@@ -2029,6 +2048,7 @@ app/
     engineering/      the scanner, the review board, GitHub, the app builder
     deputy.js         the deputy: words to acts, through the console's own routes;
                       deputy/ holds the patterns, the weights and the reports
+    craft.js          files made and changed by orders: craft/ has sheets, pages, drawings, figures
     desk.js           the desktop's own reads; mail.js, calls.js, agenda.js, papers.js,
                       surf.js and play.js are the programs behind it
     live.js, ws.js    the one live line: presence, chat, calls, the browser's picture
@@ -2065,7 +2085,7 @@ app/
     sweep.mjs         every page, both themes, both languages, two widths
   deploy/             a systemd unit, and Windows scripts that drain rather
                       than kill
-  test/               731 tests across sixty files
+  test/               745 tests across sixty-one files
   config/             agents, providers, rituals
   data/               yours, not the project's — gitignored
   workspace/          what the workforce produced — gitignored
@@ -2089,7 +2109,7 @@ Nothing here is claimed from inspection. Every number is measured — including
 the numbers in this file.
 
 ```bash
-npm test                        # 731 tests
+npm test                        # 745 tests
 npm run prove                   # the outside world, end to end
 npm run prove:platform          # the platform layer, end to end
 node scripts/launch-audit.mjs   # 21 checks; non-zero exit on a blocker

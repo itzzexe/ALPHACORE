@@ -4,14 +4,12 @@ import { $, esc, toast } from '/core/dom.js';
 import { api } from '/services/api.js';
 import { t } from '/i18n.js';
 import * as C from '/lib/charts.js';
-import { Calc, Err, fromSerial, parseCsv, show, toCsv, unkey } from '/lib/formula.js';
+import { parseCsv, toCsv } from '/lib/formula.js';
 import { readXlsx } from '/lib/office.js';
-import { HOWS, bucket, derive, fromRows, kindOf, pivot } from '/lib/pivot.js';
+import { HOWS, bucket, derive, fromRows, kindOf, pivot, rowsOf } from '/lib/pivot.js';
 import { ask, attempt, debounce, drag, fld, ib, ico, menu, paperPage, pickFiles, saveAs, say, sure } from './kit.js';
 
 const uid = () => Math.random().toString(36).slice(2, 9); const TYPES = C.TYPES.map((x) => x[0]);
-/** A workbook's sheet as rows, with its formulas worked out. */
-function rowsOf(book, i = 0) { const calc = new Calc(book); const out = []; for (const k in book.sheets[i]?.cells || {}) { const p = unkey(k); if (!p || p.r > 50_000 || p.c > 200) continue; const c = book.sheets[i].cells[k]; const v = calc.value(i, k); (out[p.r] ||= [])[p.c] = v instanceof Err ? null : typeof v === 'number' && /y/i.test(c.s?.nf || '') ? fromSerial(v).toISOString().slice(0, 10) : typeof v === 'boolean' ? show(v) : v; } return Array.from(out, (r) => Array.from(r || [], (v) => v ?? null)); }
 async function readFile(f) { if (/\.xlsx$/i.test(f.name)) return rowsOf(await readXlsx(new Uint8Array(await f.arrayBuffer()))); return parseCsv(await f.text()).map((r) => r.map((v) => (v !== '' && Number.isFinite(Number(v)) ? Number(v) : v))); }
 
 export const render = () => paperPage({

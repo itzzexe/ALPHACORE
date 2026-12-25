@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 process.env.ALPHACORE_MOCK = 'true';
 process.env.ALPHACORE_DB = 'data/test-deputy.db';
+// Its own master key: the rotation test rotates the shared file while this one runs.
+process.env.ALPHACORE_MASTER_KEY = Buffer.alloc(48, 33).toString('base64');
 process.env.ALPHACORE_MEMORY_DIR = 'data/test-deputy-files/memory';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const suffix of ['', '-wal', '-shm']) {

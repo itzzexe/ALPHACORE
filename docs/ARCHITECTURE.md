@@ -295,7 +295,12 @@ app/src/
                     entry `via: deputy#<action>`. The router is called directly, not as a run: a private
                     conversation must not appear in the run queue
   deputy/           lexicon.js the patterns · risk.js everyday, weighty, grave, hands · catalogue.js the operations a
-                    model may search · reports.js figures read from the record
+                    model may search · reports.js figures read from the record · craftwords.js sentences about files ·
+                    crafts.js which file is meant, what to do to it, and the guide a model is given
+  craft.js          make, change, look, analyse: a file built from a list of named orders, all of them or none. A design is
+                    laid out from a brief and never accepts markup. craft/ has grid.js (sheets), pages.js (documents,
+                    slides), drawing.js, figures.js (dashboards), pictures.js. A picture is only *queued* here: the
+                    server has no canvas, so public/os/retouch.js does the work in the console and saves the result
   control.js        CHECKS, the five-minute sweep, the ladder (found → told → task), accept() with an end date, the dial
   institution.js    preview() and apply() over institution/kits.js; apply is idempotent and writes drafts, not rules
   ws.js, live.js    the WebSocket protocol by hand, and who is on the line: presence, chat, ringing, call signalling,
@@ -317,7 +322,8 @@ app/public/         the console: vanilla JS, no build step, no external requests
 app/public/os/      the desktop (desk.js) and its programs, each loaded when first opened; kit.js is what they share.
                     A department in a window is the console itself in a frame (`?frame=1`), so it needs no second version
 app/public/lib/     what the programs reckon with, free of the page and tested in Node: office.js (docx, xlsx, pptx over
-                    zip.js and xml.js), formula.js, pivot.js, charts.js, path.js, pixels.js, chess.js, clean.js
+                    zip.js and xml.js), formula.js, pivot.js, insight.js (the analysis), collage.js, charts.js, path.js,
+                    pixels.js, chess.js, clean.js
 app/public/join.*   the page a guest sees: one call, nothing else of the console
 app/test/           207 tests across eighteen files
 app/scripts/        the generators and the verifiers

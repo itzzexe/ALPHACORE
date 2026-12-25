@@ -8,7 +8,8 @@
 //
 // Three ways of understanding, tried in this order:
 //
-//   reflexes  thirty-odd everyday sentences in Arabic and English, by pattern;
+//   reflexes  everyday sentences in Arabic and English, by pattern, the ones
+//             about files among them (deputy/craftwords.js, deputy/crafts.js);
 //             instant, free, and there when no model is
 //   the model anything else: it is shown what the platform can do, looks
 //             things up, acts, reads what came back, and answers
@@ -45,6 +46,8 @@ import * as Control from './control.js';
 import { buildCatalogue, describe, search } from './deputy/catalogue.js';
 import { riskOf, needsYes, LEVELS, OUTSIDE, GRAVE_KINDS } from './deputy/risk.js';
 import { parse, split, norm, isYes, isNo, isArabic, dueIn, ordinal } from './deputy/lexicon.js';
+import { parseCraft, seams, KIND_OF } from './deputy/craftwords.js';
+import { atHand, craftReflex, inArabic, GUIDE } from './deputy/crafts.js';
 import { buildReport, getReport, listReports, reportKind, REPORTS } from './deputy/reports.js';
 
 export { buildReport, getReport, listReports };
@@ -53,6 +56,8 @@ const AGENT = 'AGT-DEP-001';
 const WAIT_MINUTES = 10;
 const MAX_STEPS = 6;
 const MAX_ACTS = 12;
+// A page of a contract or a pasted table is a thing people say to it now.
+const MOST_SAID = 20_000;
 const n = (sql, ...p) => one(sql, ...p).n;
 
 // The route table is api.js's and api.js imports this module, so it is handed
@@ -124,7 +129,7 @@ export function clearTalk({ user }) {
 
 const shape = (m) => ({ id: m.id, who: m.who, body: m.body, data: m.data ? JSON.parse(m.data) : null, spoken: Boolean(m.spoken), at: m.created_at, turn: m.turn_id });
 function put(username, who, body, { data = null, spoken = false, turn = null, seen = who === 'person' } = {}) {
-  return Number(exec('INSERT INTO dep_messages (username, who, body, data, spoken, turn_id, seen) VALUES (?,?,?,?,?,?,?)', username, who, String(body).slice(0, 8000), data && Object.keys(data).length ? JSON.stringify(data) : null, spoken ? 1 : 0, turn, seen ? 1 : 0).lastInsertRowid);
+  return Number(exec('INSERT INTO dep_messages (username, who, body, data, spoken, turn_id, seen) VALUES (?,?,?,?,?,?,?)', username, who, String(body).slice(0, MOST_SAID + 4000), data && Object.keys(data).length ? JSON.stringify(data) : null, spoken ? 1 : 0, turn, seen ? 1 : 0).lastInsertRowid);
 }
 const actionShape = (a) => ({ id: a.id, title: a.title, method: a.method, path: a.path, body: JSON.parse(a.body), risk: a.risk, state: a.state, result: a.result, undoable: Boolean(a.undo) && a.state === 'done', at: a.created_at, turn: a.turn_id });
 
@@ -166,8 +171,8 @@ export function seen({ user }) {
 
 const idOf = (d) => (d && typeof d === 'object' ? d.id ?? null : typeof d === 'number' || typeof d === 'string' ? d : null);
 /** The act that takes this one back, where the platform has one. */
-function inverse(method, p, data) {
-  const id = idOf(data);
+function inverse(method, p, data, body = null) {
+  const id = idOf(data) ?? (Number(/^\/api\/papers\/(\d+)\/bin$/.exec(p)?.[1]) || null);
   if (method !== 'POST' || id == null) return null;
   const to = (path2, body = {}) => ({ method: 'POST', path: path2, body });
   if (p === '/api/tasks') return to(`/api/tasks/${id}/state`, { state: 'cancelled' });
@@ -177,6 +182,11 @@ function inverse(method, p, data) {
   if (p === '/api/projects') return to(`/api/projects/${id}/state`, { state: 'cancelled' });
   if (p === '/api/risks') return to(`/api/risks/${id}/state`, { state: 'closed' });
   if (p === '/api/requests') return to(`/api/requests/${id}/cancel`);
+  if (p === '/api/agenda') return to(`/api/agenda/${id}/cancel`);
+  if (p === '/api/papers' || p === '/api/papers/make') return to(`/api/papers/${id}/bin`);
+  if (/^\/api\/papers\/\d+\/bin$/.test(p) && !body?.back) return to(p, { back: true });
+  // A picture is finished by the console after it is changed here, so its number has moved on by itself.
+  if (/^\/api\/papers\/\d+\/change$/.test(p) && data.was) return to(`/api/papers/${id}/restore`, { versionId: data.was, onlyIf: data.kind === 'image' ? 'any' : data.version });
   return null;
 }
 
@@ -186,10 +196,12 @@ async function execute(id, user) {
   if (!claimed) refuse('that is no longer waiting', 409);
   const a = one('SELECT * FROM dep_actions WHERE id = ?', id);
   const r = await withVia(`deputy#${id}`, () => door.invoke({ method: a.method, path: a.path, body: JSON.parse(a.body), user }));
-  const undo = r.ok ? inverse(a.method, a.path.split('?')[0], r.data) : null;
+  const undo = r.ok ? inverse(a.method, a.path.split('?')[0], r.data, JSON.parse(a.body)) : null;
   exec('UPDATE dep_actions SET state = ?, result = ?, undo = ? WHERE id = ?', r.ok ? 'done' : 'failed', (r.ok ? JSON.stringify(r.data ?? null) : String(r.error)).slice(0, 1500), undo ? JSON.stringify(undo) : null, id);
-  return { id, state: r.ok ? 'done' : 'failed', title: a.title, data: r.data, error: r.error, risk: a.risk };
+  return { id, state: r.ok ? 'done' : 'failed', title: a.title, data: r.data, error: r.error, risk: a.risk, file: r.ok ? fileOf(a.path, r.data) : null };
 }
+/** The file an act left behind, to be shown under what is said about it. */
+const fileOf = (p, d) => (/^\/api\/papers(\/make|\/\d+\/change)?$/.test(p) && d?.id && d.kind ? { id: d.id, kind: d.kind, title: d.title, ...(d.todo ? { todo: d.todo } : {}) } : null);
 
 /**
  * Do something, or put it in front of the person and wait.
@@ -214,7 +226,9 @@ async function act(ctx, { title, method = 'POST', path: raw, body = {}, risk: fl
   ctx.acted.push(id);
   const wait = needsYes(risk, ctx.profile.level) || ctx.tainted || (ctx.soured && risk !== 'everyday');
   if (wait) return { id, state: 'waiting', title, risk };
-  return execute(id, ctx.user);
+  const r = await execute(id, ctx.user);
+  if (r.file) ctx.files = [...ctx.files.filter((f) => f.id !== r.file.id), r.file];
+  return r;
 }
 
 const L = (ctx, ar, en) => (ctx.ar ? ar : en);
@@ -227,7 +241,7 @@ function tell(ctx, r) {
   if (r.state === 'done') return L(ctx, `${opener(ctx)}${r.title}.`, `${opener(ctx)}${r.title}.`);
   if (r.state === 'waiting') return L(ctx, `${r.title} — هذا يحتاج كلمتك. أنفّذ؟ قل نعم أو لا.`, `${r.title} — this one needs your word. Shall I? Say yes or no.`);
   if (r.state === 'hands') return L(ctx, `${r.title} — هذا لا يُقال في محادثة؛ افتح صفحته ونفّذه بيدك.`, `${r.title} — that does not belong in a conversation; do it on its page.`);
-  return L(ctx, `لم أستطع: ${r.title}. السبب: ${r.error}`, `I could not: ${r.title}. The reason: ${r.error}`);
+  return L(ctx, `لم أستطع: ${r.title}. السبب: ${inArabic(r.error)}`, `I could not: ${r.title}. The reason: ${r.error}`);
 }
 
 export async function confirm({ user, id, spoken = false }) {
@@ -238,7 +252,7 @@ export async function confirm({ user, id, spoken = false }) {
   let body = tell(ctx, r);
   const next = waiting(user)[0];
   if (next) body += L(ctx, `\nالتالي: ${next.title} — أنفّذ؟`, `\nNext: ${next.title} — shall I?`);
-  put(user.username, 'deputy', body, { data: { acts: [a.id] }, spoken, turn: a.turn_id });
+  put(user.username, 'deputy', body, { data: { acts: [a.id], ...(r.file ? { files: [r.file] } : {}) }, spoken, turn: a.turn_id });
   return since({ user });
 }
 export function cancel({ user, id = null }) {
@@ -253,6 +267,10 @@ async function takeBack(user, id = null) {
   const u = JSON.parse(a.undo);
   const r = await withVia(`deputy#${a.id}:undo`, () => door.invoke({ ...u, user }));
   if (r.ok) exec("UPDATE dep_actions SET state = 'undone' WHERE id = ?", a.id);
+  // Taking back is itself a new version. The change before this one may still be taken back after it.
+  if (r.ok && typeof u.body?.onlyIf === 'number' && r.data?.version) {
+    for (const b of q("SELECT id, undo FROM dep_actions WHERE username = ? AND state = 'done' AND id < ? AND undo IS NOT NULL AND path = ?", user.username, a.id, a.path)) { const v = JSON.parse(b.undo); if (v.body?.onlyIf === u.body.onlyIf - 1) exec('UPDATE dep_actions SET undo = ? WHERE id = ?', JSON.stringify({ ...v, body: { ...v.body, onlyIf: r.data.version } }), b.id); }
+  }
   return { ...r, title: a.title };
 }
 export async function undo({ user, id }) {
@@ -301,10 +319,12 @@ export function findPage(text) {
 const CONS = { ب: 'b', ت: 't', ث: 'th', ج: 'j', ح: 'h', خ: 'kh', د: 'd', ذ: 'th', ر: 'r', ز: 'z', س: 's', ش: 'sh', ص: 's', ض: 'd', ط: 't', ظ: 'z', غ: 'gh', ف: 'f', ق: 'k', ك: 'k', ل: 'l', م: 'm', ن: 'n', ه: 'h' };
 const skeleton = (w) => norm(w).replace(/ه$/, '').split('').map((c) => CONS[c] ?? (/[a-z]/.test(c) ? c : '')).join('')
   .replace(/dh/g, 'th').replace(/[aeiouyw'-]/g, '').replace(/q|c/g, 'k').replace(/p/g, 'b').replace(/v/g, 'f').replace(/(.)\1+/g, '$1').replace(/(?<=.)h$/, '');
-export function findEmployee(who) {
+export const findEmployee = (who) => match(who, Crew.roster());
+/** One person out of a list, by the name people use: { hit } or, when it fits more than one, { near }. */
+function match(who, people) {
   const want = norm(who).split(' ').filter((w) => w && !/^(السيد|السيده|الموظف|الموظفه|استاذ|الاستاذ|مهندس|المهندس|دكتور|الدكتور|mr|mrs|ms|dr)$/.test(w));
   if (!want.length) return { hit: null, near: [] };
-  const scored = Crew.roster().map((e) => {
+  const scored = people.map((e) => {
     const have = norm(e.name).split(' ');
     let s = 0;
     for (const w of want) {
@@ -343,8 +363,8 @@ function situationLine(ctx, s) {
 }
 
 const EXAMPLES = {
-  ar: ['شنو الوضع؟', 'منو متأخر؟', 'كلّف أحمد بإعداد تقرير المبيعات قبل الخميس', 'سوّي تقرير عن الشركة', 'افحص النظام', 'شنو ينتظر موافقتي؟'],
-  en: ['What is the situation?', 'Who is late?', 'Assign Ahmed to prepare the sales report by Thursday', 'Make a company report', 'Check the system', 'What is waiting for me?'],
+  ar: ['شنو الوضع؟', 'منو متأخر؟', 'كلّف أحمد بإعداد تقرير المبيعات قبل الخميس', 'سوّي جدول بالأعمدة: الاسم، الراتب، القسم', 'صمّم بوستر: افتتاح الفرع الجديد، بغداد', 'حلّل بيانات المبيعات', 'سوّي تقرير عن الشركة', 'شنو ينتظر موافقتي؟'],
+  en: ['What is the situation?', 'Who is late?', 'Assign Ahmed to prepare the sales report by Thursday', 'Make a table with columns: Name, Salary, Unit', 'Design a poster: New branch opening, Baghdad', 'Analyse the sales data', 'Make a company report', 'What is waiting for me?'],
 };
 
 const REFLEX = {
@@ -515,9 +535,20 @@ const REFLEX = {
   },
   async undo(ctx) {
     const r = await takeBack(ctx.user);
-    return { text: !r ? L(ctx, 'لا يوجد شيء فعلته ويمكن التراجع عنه.', 'I have done nothing that can be taken back.') : r.ok ? L(ctx, `تراجعت عن: ${r.title}.`, `Taken back: ${r.title}.`) : L(ctx, `لم أستطع التراجع عن ${r.title}: ${r.error}`, `I could not take back ${r.title}: ${r.error}`) };
+    return { text: !r ? L(ctx, 'لا يوجد شيء فعلته ويمكن التراجع عنه.', 'I have done nothing that can be taken back.') : r.ok ? L(ctx, `تراجعت عن: ${r.title}.`, `Taken back: ${r.title}.`) : L(ctx, `لم أستطع التراجع عن ${r.title}: ${inArabic(r.error)}`, `I could not take back ${r.title}: ${r.error}`) };
   },
 };
+
+REFLEX.craft = craftReflex({
+  act, tell, L, local, offset, findPage, day: (ctx, iso) => day(ctx, iso),
+  findColleague: (who, me) => match(who, me),
+  async look(ctx, p) {
+    const r = await door.invoke({ method: 'GET', path: p, user: ctx.user });
+    if (!r.ok) refuse(r.error, r.status);
+    ctx.read = true;
+    return r.data;
+  },
+});
 
 /** "Approve number two" is about the list that was read out, not about today's order. */
 async function decide(ctx, k, which) {
@@ -539,17 +570,20 @@ async function decide(ctx, k, which) {
 export const brain = {
   ready: () => !isMockMode(),
   /** One thought. Called on the router directly, not as a run: a run is read by whoever may read runs. */
-  async think({ system, prompt }) {
+  async think({ system, prompt, room = 2500 }) {
     const spec = getAgentSpec(AGENT);
-    const r = await route({ tier: spec.tier, agentId: AGENT, sensitivity: spec.sensitivity, system, prompt, maxTokens: 2500 });
+    const r = await route({ tier: spec.tier, agentId: AGENT, sensitivity: spec.sensitivity, system, prompt, maxTokens: room });
     return { text: r.text, by: `${r.provider}/${r.model}` };
   },
 };
 
 // Read by the person on the page if they like; never carried into a model.
+// Sentences about files bring the guide to them into the prompt; the rest are not made to pay for it.
+const ABOUT_FILES = /ملف|اكسل|جدول|شيت|عمود|صف |مستند|وورد|رساله|خطاب|كتاب|محضر|عرض|شرايح|سلايد|بوربوينت|باوربوينت|تصميم|صمم|ارسم|شعار|بوستر|بطاقه|شهاده|صور|كولاج|حلل|تحليل|بيانات|داشبورد|لوحه|رسم|اكتب|\b(?:file|excel|sheet|table|column|row|document|word|letter|memo|write|draft|slides?|deck|presentation|powerpoint|design|draw|logo|poster|card|certificate|photo|picture|image|collage|analy[sz]e|data|figures|chart|dashboard)s?\b/;
 const PRIVATE = /^\/api\/(vault|settings|keys|auth|account|users|oracle|push|insider|deputy|privacy|erasure|portal)(\/|$)|\/core2\/(comp|payroll|payrules|endofservice|loans|disciplinary|finops)/;
 
 function briefing(ctx, text, notes) {
+  const inHand = [...ctx.files, ...ctx.hand.sent, ...(ctx.hand.open ? [ctx.hand.open] : []), ...ctx.hand.before].filter((f, i, all) => all.findIndex((x) => x.id === f.id) === i).slice(0, 14);
   const p = ctx.profile;
   const now = local();
   const ops = search(catalogue(), text, { limit: 14, allowed: (o) => !o.perm || hasPerm(ctx.user, o.perm) });
@@ -562,6 +596,8 @@ function briefing(ctx, text, notes) {
     `Where things stand: ${situationLine({ ...ctx, ar: false }, situation(ctx))}.`,
     facts(ctx.user).length ? `They asked you to remember:\n${facts(ctx.user).slice(0, 20).map((f) => `- ${f.fact}`).join('\n')}` : null,
     team.length ? `Staff (employeeId | name | position | load):\n${team.join('\n')}` : null,
+    ctx.crafting ? GUIDE : null,
+    inHand.length ? `Files at hand (id | kind | name):\n${inHand.map((f) => `${f.id} | ${f.kind} | ${f.title}${ctx.hand.sent.some((x) => x.id === f.id) ? ' (attached to this message)' : ctx.hand.open?.id === f.id ? ' (open in front of them)' : ''}`).join('\n')}` : null,
     `Operations that look related (use "find" with English words for others; ? marks optional fields):\n${ops.map(describe).join('\n') || '(none matched — use find)'}`,
     talk.length ? `Earlier in this conversation:\n${talk.map((m) => `${m.who === 'person' ? 'They' : 'You'}: ${m.body.slice(0, 500)}`).join('\n')}` : null,
     `They now say:\n${text}`,
@@ -570,13 +606,26 @@ function briefing(ctx, text, notes) {
 }
 const persona = (ctx) => `${getAgentSpec(AGENT).system}\n\nYour name is ${ctx.name}.`;
 
+/** One thing read for the model, cut to a length it can use. */
+async function peek(ctx, u, most) {
+  const got = await door.invoke({ method: 'GET', path: u.pathname + u.search, user: ctx.user });
+  if (OUTSIDE.test(u.pathname)) ctx.tainted = true;
+  // A file may have come from anybody. Making and changing files goes on after
+  // reading one — that is what it was read for — but nothing heavier does
+  // without a yes, now or while its words are still in the conversation.
+  if (/^\/api\/papers\/\d+\//.test(u.pathname)) { ctx.read = true; ctx.soured = true; }
+  return `GET ${u.pathname}${u.search}: ${got.ok ? JSON.stringify(got.data).slice(0, most) : `refused — ${got.error}`}`;
+}
 async function reason(ctx, text) {
   const notes = [];
+  ctx.crafting = Boolean(ctx.hand.sent.length || ctx.hand.open || ABOUT_FILES.test(norm(text)));
+  // What was attached is what the sentence is about; it would only ask for it.
+  for (const f of ctx.hand.sent.slice(0, 4)) notes.push(await peek(ctx, new URL(`/api/papers/${f.id}/look`, 'http://internal'), Math.floor(12_000 / Math.min(4, ctx.hand.sent.length))));
   const data = { acts: [] };
   let said = ''; let by = null; let trouble = [];
   for (let step = 1; step <= MAX_STEPS; step++) {
     exec('UPDATE dep_turns SET steps = ? WHERE id = ?', step, ctx.turn);
-    const r = await brain.think({ system: persona(ctx), prompt: briefing(ctx, text, notes), step });
+    const r = await brain.think({ system: persona(ctx), prompt: briefing(ctx, text, notes), step, room: ctx.crafting ? 7000 : 2500 });
     by = r.by || by;
     const j = typeof r.text === 'string' ? parseAgentJson(r.text) : r.text;
     if (!j || typeof j !== 'object') { said = String(r.text || '').replace(/^```\w*|```$/g, '').trim(); break; }
@@ -594,9 +643,9 @@ async function reason(ctx, text) {
       more = true;
       if (u.origin !== 'http://internal' || PRIVATE.test(u.pathname)) { notes.push(`GET ${u.pathname}: not read in a conversation — open its page instead`); continue; }
       exec('UPDATE dep_turns SET doing = ? WHERE id = ?', `Reading ${u.pathname}`, ctx.turn);
-      const got = await door.invoke({ method: 'GET', path: u.pathname + u.search, user: ctx.user });
-      if (OUTSIDE.test(u.pathname)) ctx.tainted = true;
-      notes.push(`GET ${u.pathname}${u.search}: ${got.ok ? JSON.stringify(got.data).slice(0, 3500) : `refused — ${got.error}`}`);
+      // A file's own body is markup and cells by the thousand; what is in it is asked for in words.
+      if (/^\/api\/papers\/\d+$/.test(u.pathname)) u.pathname += '/look';
+      notes.push(await peek(ctx, u, u.pathname.startsWith('/api/papers/') ? 9000 : 3500));
     }
     const doing = (Array.isArray(j.do) ? j.do : j.do ? [j.do] : []).slice(0, 5);
     if (doing.length) {
@@ -629,19 +678,20 @@ async function reason(ctx, text) {
 
 /** A date somebody can hear: "Thursday 31 December", not a string of digits. */
 const day = (ctx, iso) => new Intl.DateTimeFormat(ctx.ar ? 'ar-IQ-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
-function context({ user, text, turn = null, place = null, lang = null }) {
+function context({ user, text, turn = null, place = null, lang = null, hand = { sent: [], open: null, before: [] } }) {
   const profile = getProfile(user);
   const ar = isArabic(text) || (!/[a-z]{2}/i.test(text) && (lang || profile.lang) === 'ar');
   // An answer built on somebody else's words stays in the conversation, and in
   // the next prompt. Heavier acts keep asking while it does.
-  const soured = q("SELECT data FROM dep_messages WHERE username = ? AND who = 'deputy' ORDER BY id DESC LIMIT 6", user.username).some((m) => m.data && JSON.parse(m.data).outside);
-  return { user, profile, ar, turn, place, name: profile.name || (ar ? 'نور' : 'Noor'), acted: [], tainted: false, soured };
+  const soured = q("SELECT data FROM dep_messages WHERE username = ? AND who = 'deputy' ORDER BY id DESC LIMIT 6", user.username).some((m) => m.data && /"(?:outside|read)":true/.test(m.data));
+  return { user, profile, ar, turn, place, name: profile.name || (ar ? 'نور' : 'Noor'), acted: [], files: [], show: [], hand, read: false, tainted: false, soured };
 }
 
 /** Sentences a pattern matched but did not really understand go to the model when there is one. */
 function shallow(it, text) {
   if (!it) return true;
   const words = norm(text).split(' ').length;
+  if (it.id === 'craft') return (it.what === 'doc' && !it.text) || (it.what === 'deck' && !it.slides.length) || Boolean(it.bare) || (it.what === 'design' && words > 28) || (it.what === 'event' && !dueIn(it.text, local()).due && !/\d/.test(it.text));
   if (it.id === 'report') return reportKind(norm(it.what || '')) === 'company' && Boolean(it.what) && !/شرك|موسس|عام|كامل|شامل|company|full|general|overall/.test(norm(it.what));
   if (['status', 'cash', 'projects', 'team', 'waiting', 'late', 'free', 'absent', 'hello', 'check'].includes(it.id)) return words > 7;
   if (it.id === 'open') return !findPage(it.what);
@@ -649,23 +699,40 @@ function shallow(it, text) {
   return false;
 }
 
-export async function say({ user, text, spoken = false, place = null, lang = null }) {
-  const words = String(text || '').trim().slice(0, 4000);
+/** The commands in what was said: one, several joined by "and", or a table pasted under its order. */
+function understood(words, hand) {
+  let kind = (hand.sent[0] || hand.open || hand.before[0])?.kind || null;
+  const whole = parseCraft(words, { kind });
+  if (words.includes('\n') || words.length > 1500) return whole || words.length > 1500 ? [[words, whole]] : split(words).map((c) => [c, parse(c)]);
+  // "Write to Sara: come, and tell everyone" is one letter: after its colon the words belong to it.
+  if (whole && (whole.text && whole.what !== 'event' || ['rows', 'cells'].includes(whole.what))) return [[words, whole]];
+  return split(words).flatMap((c) => seams(c, { kind })).map((c) => {
+    const it = parseCraft(c, { kind }) || parse(c);
+    if (it?.id === 'craft') kind = KIND_OF[it.what] || kind;
+    return [c, it];
+  });
+}
+
+export async function say({ user, text, spoken = false, place = null, lang = null, files = [], at = null }) {
+  const words = String(text || '').trim().slice(0, MOST_SAID);
   if (!words) refuse('say something');
+  const hand = atHand({ user, files, at });
   const busy = one("SELECT id FROM dep_turns WHERE username = ? AND state = 'thinking' AND created_at > datetime('now','-10 minutes')", user.username);
   const pending = waiting(user);
-  const commands = split(words);
-  const parsed = commands.map(parse);
+  const pairs = understood(words, hand);
+  const commands = pairs.map(([c]) => c);
+  const parsed = pairs.map(([, it]) => it);
   const byPattern = parsed.length && parsed.every((it, i) => !shallow(it, commands[i]));
   const answer = isYes(words) ? 'yes' : isNo(words) ? 'no' : null;
   if (busy && !byPattern && !answer) refuse('one thing at a time — the last one is still being worked on', 409);
 
-  const first = put(user.username, 'person', words, { spoken });
+  const first = put(user.username, 'person', words, { spoken, data: hand.sent.length ? { files: hand.sent } : null });
   const turn = Number(exec('INSERT INTO dep_turns (username) VALUES (?)', user.username).lastInsertRowid);
-  const ctx = context({ user, text: words, turn, place, lang });
+  const ctx = context({ user, text: words, turn, place, lang, hand });
   if ((ctx.ar ? 'ar' : 'en') !== ctx.profile.lang) saveProfile(user, { lang: ctx.ar ? 'ar' : 'en' });
   const finish = (how, reply, st = 'done') => {
-    put(user.username, 'deputy', reply.text, { data: { ...(reply.data || {}), ...(ctx.acted.length ? { acts: ctx.acted } : {}) }, spoken, turn });
+    const kept = [...ctx.files, ...ctx.show.filter((s) => !ctx.files.some((f) => f.id === s.id))];
+    put(user.username, 'deputy', reply.text, { data: { ...(reply.data || {}), ...(ctx.acted.length ? { acts: ctx.acted } : {}), ...(kept.length ? { files: kept.slice(-12) } : {}), ...(ctx.read ? { read: true } : {}) }, spoken, turn });
     exec("UPDATE dep_turns SET state = ?, how = ?, doing = NULL, ended_at = datetime('now') WHERE id = ?", st, how, turn);
   };
 
@@ -682,7 +749,7 @@ export async function say({ user, text, spoken = false, place = null, lang = nul
     for (const [i, it] of parsed.entries()) {
       let r;
       try { r = it ? await REFLEX[it.id](ctx, it, commands[i]) : await fromRecord(ctx, commands[i], answer); }
-      catch (e) { r = { text: L(ctx, `لم أستطع: ${e.message}`, `I could not: ${e.message}`) }; }
+      catch (e) { r = { text: L(ctx, `لم أستطع: ${inArabic(e.message)}`, `I could not: ${e.message}`) }; }
       texts.push(r.text);
       data = { ...data, ...(r.data || {}) };
     }

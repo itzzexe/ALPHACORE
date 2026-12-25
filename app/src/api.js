@@ -103,6 +103,7 @@ import * as Mail from './mail.js';
 import * as Calls from './calls.js';
 import * as Agenda from './agenda.js';
 import * as Papers from './papers.js';
+import * as Craft from './craft.js';
 import * as Play from './play.js';
 import * as Surf from './surf.js';
 import { seeNotices } from './notices.js';
@@ -2617,10 +2618,16 @@ const routes = [
   ['POST', /^\/api\/papers$/, (_p, body, _u, user) => Papers.create({ user, kind: need(body, 'kind'), title: body.title, body: body.body ?? null })],
   ['GET', /^\/api\/papers\/sources$/, (_p, _b, _u, user) => Papers.sources({ user })],
   ['GET', /^\/api\/papers\/sources\/([a-z]+)$/, (p, _b, _u, user) => Papers.source({ user, id: p[0] })],
+  // The same files by short orders, which is how the deputy fills, draws and arranges.
+  ['POST', /^\/api\/papers\/make$/, (_p, body, _u, user) => Craft.make({ user, kind: need(body, 'kind'), title: body.title, spec: body.spec, lang: body.lang })],
+  ['POST', /^\/api\/papers\/(\d+)\/change$/, (p, body, _u, user) => Craft.change({ user, id: p[0], ops: need(body, 'ops') })],
+  ['GET', /^\/api\/papers\/(\d+)\/look$/, (p, _b, url, user) => Craft.look({ user, id: p[0], sheet: url.searchParams.get('sheet'), from: url.searchParams.get('from') })],
+  ['GET', /^\/api\/papers\/(\d+)\/analyse$/, (p, _b, url, user) => Craft.analyse({ user, id: p[0], sheet: url.searchParams.get('sheet'), lang: url.searchParams.get('lang') })],
+  ['GET', /^\/api\/papers\/sources\/([a-z]+)\/analyse$/, (p, _b, url, user) => Craft.analyse({ user, source: p[0], lang: url.searchParams.get('lang') })],
   ['GET', /^\/api\/papers\/(\d+)$/, (p, _b, _u, user) => Papers.read({ user, id: p[0] })],
   ['POST', /^\/api\/papers\/(\d+)$/, (p, body, _u, user) => Papers.save({ user, id: p[0], body: body.body, title: body.title, version: need(body, 'version') })],
   ['GET', /^\/api\/papers\/(\d+)\/versions$/, (p, _b, _u, user) => Papers.versions({ user, id: p[0] })],
-  ['POST', /^\/api\/papers\/(\d+)\/restore$/, (p, body, _u, user) => Papers.restore({ user, id: p[0], versionId: need(body, 'versionId') })],
+  ['POST', /^\/api\/papers\/(\d+)\/restore$/, (p, body, _u, user) => Papers.restore({ user, id: p[0], versionId: need(body, 'versionId'), onlyIf: body.onlyIf })],
   ['POST', /^\/api\/papers\/(\d+)\/share$/, (p, body, _u, user) => Papers.share({ user, id: p[0], username: need(body, 'username'), access: need(body, 'access') })],
   ['POST', /^\/api\/papers\/(\d+)\/bin$/, (p, body, _u, user) => Papers.trash({ user, id: p[0], back: Boolean(body.back) })],
   ['POST', /^\/api\/papers\/(\d+)\/destroy$/, (p, _b, _u, user) => Papers.destroy({ user, id: p[0] })],
@@ -2645,7 +2652,7 @@ const routes = [
   ['GET', /^\/api\/deputy\/since$/, (_p, _b, url, user) => Deputy.since({ user, after: url.searchParams.get('after') })],
   ['GET', /^\/api\/deputy\/log$/, (_p, _b, _u, user) => Deputy.log({ user })],
   ['GET', /^\/api\/deputy\/reports\/(\d+)$/, (p, _b, _u, user) => Deputy.getReport({ id: p[0], user })],
-  ['POST', /^\/api\/deputy\/say$/, async (_p, body, _u, user) => Deputy.say({ user, text: need(body, 'text'), spoken: Boolean(body.spoken), place: body.place || null, lang: body.lang || null })],
+  ['POST', /^\/api\/deputy\/say$/, async (_p, body, _u, user) => Deputy.say({ user, text: need(body, 'text'), spoken: Boolean(body.spoken), place: body.place || null, lang: body.lang || null, files: body.files || [], at: body.at || null })],
   ['POST', /^\/api\/deputy\/hear$/, async (_p, body) => Deputy.hear({ audio: need(body, 'audio'), lang: body.lang || 'ar' })],
   ['POST', /^\/api\/deputy\/actions\/(\d+)\/confirm$/, async (p, _b, _u, user) => Deputy.confirm({ user, id: p[0] })],
   ['POST', /^\/api\/deputy\/actions\/(\d+)\/cancel$/, (p, _b, _u, user) => Deputy.cancel({ user, id: Number(p[0]) })],

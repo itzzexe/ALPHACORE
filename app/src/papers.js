@@ -60,25 +60,29 @@ export function read({ user, id }) {
  * Saved against the version it was opened from. Two people in one document
  * cannot quietly undo each other: the second to save is told, and chooses.
  */
-export function save({ user, id, body, title, version }) {
+export function save({ user, id, body, title, version, keep = false }) {
   const { p } = get(user, id, 'edit');
   if (p.trashed) refuse('take it out of the bin first');
   if (Number(version) !== p.version) refuse(`${p.edited_by} changed this while you had it open`, 409);
   // One version per person per ten minutes: an autosave every few seconds is not history.
   const last = one('SELECT edited_by, created_at FROM paper_versions WHERE paper_id = ? ORDER BY id DESC LIMIT 1', p.id);
-  if (!last || last.edited_by !== p.edited_by || one("SELECT ? < datetime('now','-10 minutes') AS old", last.created_at).old) {
-    exec('INSERT INTO paper_versions (paper_id, version, title, body, edited_by) VALUES (?,?,?,?,?)', p.id, p.version, p.title, p.body, p.edited_by);
+  // Unless it is asked for: what the deputy changes, and what is put back, must each be possible to undo.
+  let was = null;
+  if (keep || !last || last.edited_by !== p.edited_by || one("SELECT ? < datetime('now','-10 minutes') AS old", last.created_at).old) {
+    was = Number(exec('INSERT INTO paper_versions (paper_id, version, title, body, edited_by) VALUES (?,?,?,?,?)', p.id, p.version, p.title, p.body, p.edited_by).lastInsertRowid);
     exec('DELETE FROM paper_versions WHERE paper_id = ?1 AND id NOT IN (SELECT id FROM paper_versions WHERE paper_id = ?1 ORDER BY id DESC LIMIT ?2)', p.id, KEEP);
   }
   exec("UPDATE papers SET body = ?, title = ?, version = version + 1, edited_by = ?, updated_at = datetime('now') WHERE id = ?", body === undefined ? p.body : seal(fit(body)), titleOf(title) || p.title, user.username, p.id);
   for (const u of new Set([p.owner, ...q('SELECT username FROM paper_shares WHERE paper_id = ?', p.id).map((s) => s.username)])) if (u !== user.username && u !== '*') sendTo(u, { type: 'paper', id: p.id, version: p.version + 1, by: user.username });
-  return { id: p.id, version: p.version + 1, title: titleOf(title) || p.title };
+  return { id: p.id, version: p.version + 1, title: titleOf(title) || p.title, was };
 }
 export const versions = ({ user, id }) => ({ versions: q('SELECT id, version, title, edited_by AS by, created_at AS at FROM paper_versions WHERE paper_id = ? ORDER BY id DESC', get(user, id).p.id) });
-export function restore({ user, id, versionId }) {
+export function restore({ user, id, versionId, onlyIf = null }) {
   const { p } = get(user, id, 'edit');
+  if (onlyIf != null && onlyIf !== 'any' && Number(onlyIf) !== p.version) refuse('the file was changed again since; its earlier versions are under History');
   const v = one('SELECT * FROM paper_versions WHERE id = ? AND paper_id = ?', Number(versionId), p.id) || refuse('no such version', 404);
-  save({ user, id, body: JSON.parse(open(v.body)), title: v.title, version: p.version });
+  save({ user, id, body: JSON.parse(open(v.body)), title: v.title, version: p.version, keep: true });
+  if (onlyIf != null) sendTo(user.username, { type: 'paper', id: p.id, version: p.version + 1, by: user.username, deputy: true });
   return read({ user, id });
 }
 export function share({ user, id, username, access }) {

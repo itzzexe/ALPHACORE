@@ -114,7 +114,10 @@ export async function paperPage(spec) {
   const bring = attempt(async (file) => { const r = await spec.load(file); await make(r.title || file.name.replace(/\.[^.]+$/, ''), r.body); });
   if (!id) return gallery(spec, make, bring);
 
-  let p = await api(`/api/papers/${id}`); const el = mount(`<header class="app-bar paper-bar"><a class="ib" href="#/${route}" title="${say('All files')}" aria-label="${say('All files')}">${ico(rtl() ? 'fwd' : 'back2')}</a>
+  let p = await api(`/api/papers/${id}`);
+  // What the deputy asked to have done to a picture is done before it is shown.
+  if (p.body?.todo?.length && p.right !== 'read') { const { finish } = await import('./retouch.js'); const r = await finish(p.id); for (const n of r.notes || []) toast(t(n)); p = await api(`/api/papers/${id}`); }
+  const el = mount(`<header class="app-bar paper-bar"><a class="ib" href="#/${route}" title="${say('All files')}" aria-label="${say('All files')}">${ico(rtl() ? 'fwd' : 'back2')}</a>
     <input class="paper-title" aria-label="${say('Name')}" value="${esc(p.title)}" maxlength="160" ${p.right === 'read' ? 'readonly' : ''}><span class="paper-state" role="status"></span><span class="grow"></span><span class="paper-extra"></span>
     ${ib('share', 'share', 'Share', p.mine ? '' : 'hidden')}${ib('history', 'history', 'Earlier versions')}${ib('menu', 'more', 'More')}</header><div class="paper-note" hidden></div><div class="paper-body"></div>`, `paper ${spec.cls || ''}`);
   const st = $('.paper-state', el); const ti = $('.paper-title', el); const note = $('.paper-note', el); const readOnly = p.right === 'read'; let dirty = false; let held = false; let busy = null; let ed = null;
@@ -136,7 +139,7 @@ export async function paperPage(spec) {
   const flush = () => { save.stop(); return dirty && !held ? save.now() : busy; };
   // Leaving the page is not a reason to lose the last sentence.
   window.addEventListener('hashchange', flush, { once: true }); window.deskFlush = flush; const warn = (e) => { if (!el.isConnected) { window.removeEventListener('beforeunload', warn); return; } if (dirty) { flush(); e.preventDefault(); } }; window.addEventListener('beforeunload', warn);
-  hear('paper', el, (m) => { if (m.id !== p.id || m.version <= p.version) return; if (dirty) conflict(); else { note.hidden = false; note.innerHTML = `${say('Somebody changed this file.')} <button class="btn btn-sm" type="button">${say('Show their version')}</button>`; note.querySelector('button').onclick = again; held = true; } });
+  hear('paper', el, (m) => { if (m.id !== p.id || m.version <= p.version) return; if (dirty) conflict(); else if (m.deputy) { p.version = m.version; again(); } else { note.hidden = false; note.innerHTML = `${say('Somebody changed this file.')} <button class="btn btn-sm" type="button">${say('Show their version')}</button>`; note.querySelector('button').onclick = again; held = true; } });
   el.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); save.now(); } });
   $('[data-do="share"]', el).onclick = attempt(() => shareDialog(p));
   $('[data-do="history"]', el).onclick = attempt(async () => {
@@ -146,6 +149,8 @@ export async function paperPage(spec) {
   $('[data-do="menu"]', el).onclick = (e) => menu(e.currentTarget, [...(ed?.menu || []), '-', { label: 'Make a copy', icon: 'dup', run: attempt(async () => make(`${ti.value} (${t('copy')})`, await ed.get())) }, ...(p.mine ? [{ label: 'Move to the bin', icon: 'bin', danger: true, run: attempt(async () => { await flush(); await post(`/api/papers/${p.id}/bin`); location.hash = `#/${route}`; }) }] : [])]);
   state(readOnly ? 'Read only' : 'Saved'); el.classList.toggle('locked', readOnly);
   ed = await spec.edit($('.paper-body', el), p.body, { changed, readOnly, el, title: () => ti.value, extra: (h) => { $('.paper-extra', el).innerHTML = h; return $('.paper-extra', el); }, id: p.id });
+  // "Download" on a file in a conversation: the program that knows the format saves it, once.
+  if (hashParam('save')) { history.replaceState(null, '', `${location.pathname}${location.search}#/${route}?id=${p.id}`); await ed.menu?.[0]?.run(); }
   return undefined;
 }
 async function gallery(spec, make, bring) {

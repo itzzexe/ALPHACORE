@@ -5,6 +5,7 @@ import { $, esc, toast } from '/core/dom.js';
 import { t } from '/i18n.js';
 import { okImage } from '/lib/clean.js';
 import * as px from '/lib/pixels.js';
+import { MOST, copy, drawWords as wordsOn, fill, loadImg, over, pen, sheet } from './retouch.js';
 import { asDataUrl, ask, attempt, drag, fld, ib, ico, menu, paperPage, pickFiles, rtl, saveAs, say, takeImage } from './kit.js';
 
 const BLENDS = [['source-over', 'Normal'], ['multiply', 'Multiply'], ['screen', 'Lighten through'], ['overlay', 'Overlay'], ['darken', 'Darker of the two'], ['lighten', 'Lighter of the two'], ['color-dodge', 'Dodge'], ['color-burn', 'Burn'], ['hard-light', 'Hard light'], ['soft-light', 'Soft light'], ['difference', 'Difference'], ['hue', 'Hue'], ['saturation', 'Saturation'], ['color', 'Colour'], ['luminosity', 'Brightness']];
@@ -12,16 +13,9 @@ const TOOLS = [['move', 'move', 'Move', 'v'], ['marquee', 'marquee', 'Select a b
 const PAINT = ['brush', 'eraser', 'stamp', 'soft', 'dodge'];
 /** name → [label, function, sliders: [key, label, from, to, start]] */
 const LOOKS = {
-  light: ['Brightness and contrast', px.light, [['light', 'Brightness', -100, 100, 0], ['contrast', 'Contrast', -100, 100, 0]]], levels: ['Levels', px.levels, [['black', 'Black point', 0, 254, 0], ['mid', 'Middle', 10, 300, 100], ['white', 'White point', 1, 255, 255]]], hue: ['Hue and saturation', px.hue, [['hue', 'Hue', -180, 180, 0], ['sat', 'Saturation', -100, 100, 0], ['lit', 'Lightness', -100, 100, 0]]], warmth: ['Warmth', px.warmth, [['warm', 'Cold to warm', -100, 100, 0], ['tint', 'Magenta to green', -100, 100, 0]]],
+  auto: ['Improve by itself', px.auto, []], light: ['Brightness and contrast', px.light, [['light', 'Brightness', -100, 100, 0], ['contrast', 'Contrast', -100, 100, 0]]], levels: ['Levels', px.levels, [['black', 'Black point', 0, 254, 0], ['mid', 'Middle', 10, 300, 100], ['white', 'White point', 1, 255, 255]]], hue: ['Hue and saturation', px.hue, [['hue', 'Hue', -180, 180, 0], ['sat', 'Saturation', -100, 100, 0], ['lit', 'Lightness', -100, 100, 0]]], warmth: ['Warmth', px.warmth, [['warm', 'Cold to warm', -100, 100, 0], ['tint', 'Magenta to green', -100, 100, 0]]],
   grey: ['Black and white', px.grey, []], sepia: ['Old photograph', px.sepia, []], invert: ['Negative', px.invert, []], '-': null, blur: ['Blur', px.blur, [['size', 'Size', 1, 80, 6]]], sharpen: ['Sharpen', px.sharpen, [['amount', 'Amount', 1, 200, 60], ['size', 'Size', 1, 10, 2]]], pixelate: ['Pixelate', px.pixelate, [['size', 'Size', 2, 100, 12]]], noise: ['Grain', px.noise, [['amount', 'Amount', 1, 100, 20]]], vignette: ['Dark corners', px.vignette, [['amount', 'Amount', 1, 100, 50]]], poster: ['Poster', px.poster, [['steps', 'Steps', 2, 16, 5]]], threshold: ['Ink', px.threshold, [['at', 'Where black ends', 1, 254, 128]]], edges: ['Pencil', px.edges, []],
 };
-const MOST = 6000;
-const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-const pen = (c) => c.getContext('2d', { willReadFrequently: false });
-const copy = (c) => { const n = sheet(c.width, c.height); pen(n).drawImage(c, 0, 0); return n; };
-const fill = (w, h, colour) => { const c = sheet(w, h); if (colour) { pen(c).fillStyle = colour; pen(c).fillRect(0, 0, w, h); } return c; };
-const over = (to, op, from, x = 0, y = 0, a = 1) => { const g = pen(to); g.save(); g.globalCompositeOperation = op; g.globalAlpha = a; g.drawImage(from, x, y); g.restore(); return to; };
-const loadImg = (src) => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error('That picture could not be read')); i.src = src; });
 /** A layer that has not changed since it was written down need not be written down again. */
 const written = new WeakMap();
 const write = async (c) => { if (!written.has(c)) written.set(c, await asDataUrl(await new Promise((r) => c.toBlob(r, 'image/png')))); return written.get(c); };
@@ -43,7 +37,7 @@ export const render = () => paperPage({
     const D = { w: clampSize(body?.w, 1200), h: clampSize(body?.h, 800), layers: [], at: 0, sel: null };
     const layer = (name, c, o = {}) => ({ id: Math.random().toString(36).slice(2), name, c, mask: null, on: true, opacity: 1, blend: 'source-over', text: null, ...o });
     for (const l of body?.layers || []) {
-      const bring = async (src) => { const c = sheet(D.w, D.h); pen(c).drawImage(await loadImg(src), 0, 0); if (/^data:image\/png/.test(src)) written.set(c, src); return c; };
+      const bring = async (src) => { const c = sheet(D.w, D.h); pen(c).drawImage(await loadImg(src), 0, 0); written.set(c, src); return c; };
       D.layers.push(layer(String(l.name || t('Layer')).slice(0, 80), okImage(l.src) ? await bring(l.src) : fill(D.w, D.h, /^#[0-9a-f]{6}$/i.test(l.colour || '') ? l.colour : null), { on: l.on !== false, opacity: Math.max(0, Math.min(1, Number(l.opacity ?? 1))), blend: BLENDS.some((b) => b[0] === l.blend) ? l.blend : 'source-over', mask: okImage(l.mask) ? await bring(l.mask) : null, text: l.text && typeof l.text.s === 'string' ? l.text : null }));
     }
     if (!D.layers.length) D.layers.push(layer(t('Background'), fill(D.w, D.h, '#ffffff'))); D.at = D.layers.length - 1;
@@ -147,7 +141,7 @@ export const render = () => paperPage({
     const cut = (r) => { const x = Math.max(0, Math.round(r.x)); const y = Math.max(0, Math.round(r.y)); const w = Math.min(D.w - x, Math.round(r.w)); const h = Math.min(D.h - y, Math.round(r.h)); if (w > 1 && h > 1) reshape(w, h, (g, c) => g.drawImage(c, -x, -y)); };
 
     // ----------------------------------------------------------------- words --
-    function drawWords(x) { const c = sheet(D.w, D.h); const g = pen(c); const size = Math.max(4, Math.min(1200, Number(x.size) || 48)); g.font = `${x.i ? 'italic ' : ''}${x.b ? '700 ' : ''}${size}px "${String(x.font || 'Segoe UI').replace(/[^\p{L}\p{N} -]/gu, '')}", "Segoe UI", Tahoma, sans-serif`; g.textAlign = ['left', 'center', 'right'].includes(x.align) ? x.align : 'left'; g.direction = /[\u0590-\u08ff]/.test(x.s) ? 'rtl' : 'ltr'; g.textBaseline = 'top'; g.fillStyle = /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#000000'; if (x.shadow) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = size * 0.12; g.shadowOffsetY = size * 0.05; } String(x.s).split('\n').forEach((l, i) => { if (x.edge) { g.lineJoin = 'round'; g.lineWidth = size * 0.09; g.strokeStyle = S.bg; g.strokeText(l, x.x, x.y + i * size * 1.25); } g.fillText(l, x.x, x.y + i * size * 1.25); }); return c; }
+    const drawWords = (x) => wordsOn(x, D.w, D.h, S.bg);
     async function words(l, p) {
       const x = l?.text || { s: '', size: Math.round(D.h / 12), color: S.fg, align: rtl() ? 'right' : 'left', b: true, x: p.x, y: p.y, font: 'Segoe UI' }; const r = await ask({ title: 'Words', body: `${fld('s', 'Words', `<textarea rows="3" dir="auto" required>${esc(x.s)}</textarea>`)}<div class="two">${fld('size', 'Size', `<input type="number" min="4" max="1200" value="${esc(x.size)}">`)}${fld('color', 'Colour', `<input type="color" value="${esc(x.color)}">`)}</div><div class="two">${fld('font', 'Typeface', `<select>${['Segoe UI', 'Tahoma', 'Bahnschrift', 'Georgia', 'Times New Roman', 'Courier New', 'Impact', 'Arial'].map((f) => `<option ${f === x.font ? 'selected' : ''}>${f}</option>`).join('')}</select>`)}${fld('align', 'Side', `<select>${[['left', 'Left'], ['center', 'Middle'], ['right', 'Right']].map(([v, n]) => `<option value="${v}" ${v === x.align ? 'selected' : ''}>${say(n)}</option>`).join('')}</select>`)}</div>${[['b', 'Bold'], ['i', 'Italic'], ['shadow', 'Shadow'], ['edge', 'Outline in the second colour']].map(([k, n]) => `<label class="tick"><input type="checkbox" name="${k}" ${x[k] ? 'checked' : ''}> ${say(n)}</label>`).join('')}` });
       if (!r) return; const n = { ...x, ...r, size: Number(r.size), b: Boolean(r.b), i: Boolean(r.i), shadow: Boolean(r.shadow), edge: Boolean(r.edge) }; if (l) { l.text = n; l.c = drawWords(n); l.name = n.s.slice(0, 40); done(); } else addLayer(layer(n.s.slice(0, 40), drawWords(n), { text: n }));
