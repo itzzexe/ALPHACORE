@@ -3,7 +3,7 @@
 //
 // One store for all of them, because to the person they are all "my files":
 // the same sharing, the same history, the same bin. What is inside a paper is
-// the business of the program that opens it (public/office/), and is sealed
+// the business of the program that opens it (public/os/), and is sealed
 // here without being read. The Documents department (doc_*) is something else:
 // the company's records, with approval and retention. A paper is a desk drawer.
 import { q, one, exec, atomically } from './db.js';

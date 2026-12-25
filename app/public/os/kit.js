@@ -20,13 +20,15 @@ export const ib = (id, icon, label, extra = '') => `<button type="button" class=
 export const say = (s) => esc(t(s));
 export const rtl = () => lang === 'ar';
 /** Digits stay Latin in both languages, as they do on every other page. */
-export const fmt = (d, o) => new Date(d).toLocaleString(rtl() ? 'ar-IQ-u-nu-latn' : 'en-GB', o);
+export const fmt = (d, o) => new Date(d).toLocaleString(rtl() ? 'ar-IQ-u-nu-latn-hc-h23' : 'en-GB', o);
 
 /** Put a program on the page. It fills the window it is in, whatever is above it. */
 export function mount(html, cls = '', { keys = true } = {}) {
   view.innerHTML = `<div class="app ${cls}" data-no-i18n${keys ? ' data-keys' : ''}>${html}</div>`;
-  const el = view.firstElementChild; const top = framed ? 0 : el.getBoundingClientRect().top + view.closest('.sx-main').scrollTop + window.scrollY;
-  el.style.setProperty('--app-top', `${Math.max(0, Math.round(top))}px`);
+  const el = view.firstElementChild; const main = view.closest('.sx-main');
+  // What stands above it fills in late and wraps on a phone, so it is measured again whenever it changes.
+  const fit = () => { if (!el.isConnected) { seen.disconnect(); return; } el.style.setProperty('--app-top', `${Math.max(0, Math.round(view.getBoundingClientRect().top + main.scrollTop + window.scrollY))}px`); };
+  const seen = new ResizeObserver(fit); if (!framed) { for (const x of main.querySelectorAll('.sx-top, .sx-duty')) seen.observe(x); fit(); }
   return el;
 }
 export const post = (p, body = {}) => api(p, { method: 'POST', body });

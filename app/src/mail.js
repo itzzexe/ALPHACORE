@@ -9,7 +9,7 @@
 // A mailbox is private. No permission opens somebody else's, the owner's
 // included; every query below starts from who is asking. Bodies and
 // attachments are sealed at rest, and a message's HTML is only ever shown in a
-// frame that can run nothing and fetch nothing (public/departments/mail.js),
+// frame that can run nothing and fetch nothing (public/os/mail.js),
 // which is also why the invisible pictures senders use to see who opened a
 // letter report nothing from here.
 import fs from 'node:fs';

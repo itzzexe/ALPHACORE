@@ -10,7 +10,7 @@ import { api, setUnauthorizedHandler } from '/services/api.js';
 import { currentUser, hasPermC, navPerm } from '/state/session.js';
 import { CATALOG, SURFACE_LABEL, SURFACE_ORDER, CORE2_SURFACE_ORDER, routeOf } from '/core/shell.js';
 import { routes } from '/router/registry.js';
-import { t, lang, sectionName } from '/i18n.js';
+import { t, lang, sectionName, told } from '/i18n.js';
 import { ago } from '/components/ui.js';
 import { attempt, drag, fmt, ico, menu, post, rtl, say, debounce } from './kit.js';
 import { hear, root } from './bus.js';
@@ -63,7 +63,7 @@ const top = () => S.wins.filter((w) => !w.small && w.space === S.space).sort((a,
 export function open(route, o = {}) {
   route = String(route).replace(/^#?\//, ''); const id = route.split(/[/?]/)[0];
   if (!wide()) { location.hash = `#/${route}`; return null; }
-  if (id === 'desktop') return null;
+  if (id === 'desktop') return null; if (S.el.classList.contains('spread')) overview();
   // A program already open comes forward; asked for something in particular, it goes there.
   const there = !o.quiet && !o.fresh && S.wins.find((w) => w.route.split(/[/?]/)[0] === id && (route === id || w.route === route));
   if (there) { if (there.space !== S.space) toSpace(there.space); min(there, false); front(there); return there; }
@@ -117,10 +117,10 @@ function sheet(cls, label, html, at) {
   s.dismiss = () => { s.remove(); document.removeEventListener('pointerdown', out, true); window.removeEventListener('blur', blur); }; const blur = () => setTimeout(() => { if (document.activeElement?.tagName === 'IFRAME') s.dismiss(); }); s.addEventListener('keydown', esc2); document.addEventListener('pointerdown', out, true); window.addEventListener('blur', blur); return s;
 }
 function notices(at) {
-  const d = S.desk; const s = sheet('notices', 'Notices', `<header><h2>${say('Notices')}</h2></header><div class="ntc">${d.notices.length ? d.notices.map((n) => `<button type="button" data-href="${esc(n.href || '')}" class="${n.seen ? '' : 'new'}">${tile(n.source === 'papers' ? 'papers' : n.source)}<span><b dir="auto">${esc(t(n.title))}</b>${n.body ? `<small dir="auto">${esc(n.body)}</small>` : ''}<time>${esc(ago(n.created_at))}</time></span></button>`).join('') : `<p class="quiet">${say('Nothing new. Letters, calls and reminders arrive here.')}</p>`}</div>`, at);
+  const d = S.desk; const s = sheet('notices', 'Notices', `<header><h2>${say('Notices')}</h2></header><div class="ntc">${d.notices.length ? d.notices.map((n) => `<button type="button" data-href="${esc(n.href || '')}" class="${n.seen ? '' : 'new'}">${tile(n.source === 'papers' ? 'papers' : n.source)}<span><b dir="auto">${esc(told(n.title))}</b>${n.body ? `<small dir="auto">${esc(n.body)}</small>` : ''}<time>${esc(ago(n.created_at))}</time></span></button>`).join('') : `<p class="quiet">${say('Nothing new. Letters, calls and reminders arrive here.')}</p>`}</div>`, at);
   s.addEventListener('click', (e) => { const h = e.target.closest('[data-href]')?.dataset.href; if (h) { s.dismiss(); open(h.replace(/^#\//, '')); } }); post('/api/desk/notices/seen').then((r) => { if (S) { S.desk.unseen = r.unseen; S.desk.notices = r.notices; tray(S.desk); } }).catch(() => {});
 }
-function pop(n) { const p = document.createElement('button'); p.type = 'button'; p.className = 'pop'; p.innerHTML = `${tile(n.source)}<span><b dir="auto">${esc(t(n.title))}</b>${n.body ? `<small dir="auto">${esc(n.body)}</small>` : ''}</span>`; p.onclick = () => { p.remove(); if (n.href) open(n.href.replace(/^#\//, '')); }; S.el.append(p); setTimeout(() => p.remove(), 7000); }
+function pop(n) { const p = document.createElement('button'); p.type = 'button'; p.className = 'told'; p.innerHTML = `${tile(n.source)}<span><b dir="auto">${esc(told(n.title))}</b>${n.body ? `<small dir="auto">${esc(n.body)}</small>` : ''}</span>`; p.onclick = () => { p.remove(); if (n.href) open(n.href.replace(/^#\//, '')); }; S.el.append(p); setTimeout(() => p.remove(), 7000); }
 function quick(at) {
   const dark = document.documentElement.dataset.theme === 'dark'; const first = S.prefs.start !== 'console'; const q = (id, icon, label, on) => `<button type="button" data-q="${id}" aria-pressed="${Boolean(on)}" class="${on ? 'on' : ''}">${ico(icon)}<span>${say(label)}</span></button>`;
   const s = sheet('quick', 'Quick settings', `<header><div><b>${esc(currentUser.displayName || currentUser.username)}</b><small>${esc(t(currentUser.title || ''))}</small></div></header><div class="qs">${q('theme', 'sun', 'Dark', dark)}${q('lang', 'text', lang === 'ar' ? 'English' : 'العربية')}${q('wall', 'image', 'Wallpaper')}${q('wid', 'grid', 'Widgets', S.prefs.widgets)}${q('full', 'screen', 'Full screen', document.fullscreenElement)}${hasPermC('deputy.use') ? q('dep', 'spark', 'Your deputy') : ''}${q('lock', 'lock', 'Lock')}${q('start', 'windows', 'Start here', first)}</div><footer>${hasPermC('desk.manage') ? `<button type="button" class="btn btn-ghost" data-q="set">${say('Mail, calls and browsing')}</button>` : ''}<a class="btn btn-ghost" href="#/">${say('Classic console')}</a></footer>`, at);
@@ -137,7 +137,7 @@ function launcher() {
   const s = sheet('launch', 'All programs', `<label class="la-find">${ico('find')}<input type="search" placeholder="${say('A program, a department, or a question for your deputy')}" aria-label="${say('Search')}" autocomplete="off"></label><div class="la-list"><section><div class="la-grid big">${programs().map((a) => app(a.id, t(a.name), a.name)).join('')}</div></section>${order.map((g) => { const l = depts.filter((d) => surf.get(d.id) === g); return l.length ? `<section><h3>${say(SURFACE_LABEL[g] || g)}</h3><div class="la-grid">${l.map((d) => app(routeOf(d.href), sectionName(d.id, d.label), d.label)).join('')}</div></section>` : ''; }).join('')}</div><button type="button" class="la-ask" hidden>${ico('spark')}<span></span></button>`, $('[data-do="start"]', S.el));
   const i = s.querySelector('input'); const go = (id) => { s.dismiss(); open(id); }; const askIt = s.querySelector('.la-ask'); const vis = () => [...s.querySelectorAll('.la')].filter((x) => !x.hidden); let at = 0; const mark = () => vis().forEach((x, n) => x.classList.toggle('sel', n === at && i.value));
   const ask = async () => { const q = i.value.trim(); s.dismiss(); openDeputy(); (await import('/core/deputy.js')).sayTo(q); };
-  i.addEventListener('input', () => { const q = i.value.trim().toLowerCase(); at = 0; s.querySelectorAll('.la').forEach((x) => { x.hidden = Boolean(q) && !x.dataset.hay.includes(q); }); s.querySelectorAll('section').forEach((x) => { x.hidden = !x.querySelector('.la:not([hidden])'); }); askIt.hidden = q.length < 3 || !hasPermC('deputy.use'); askIt.querySelector('span').textContent = `${t('Ask your deputy')}: “${i.value.trim()}”`; mark(); });
+  i.addEventListener('input', () => { const q = i.value.trim().toLowerCase(); at = 0; s.querySelectorAll('.la').forEach((x) => { x.hidden = Boolean(q) && !x.dataset.hay.includes(q); }); s.querySelectorAll('section').forEach((x) => { x.hidden = !x.querySelector('.la:not([hidden])'); }); askIt.hidden = q.length < 3 || !hasPermC('deputy.use'); askIt.querySelector('span').textContent = `${t('Ask your deputy')}: “${i.value.trim()}”`; at = Math.max(0, vis().findIndex((x) => x.innerText.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)))); mark(); });
   s.addEventListener('click', (e) => { const g = e.target.closest('[data-go]')?.dataset.go; if (g) go(g); else if (e.target.closest('.la-ask')) ask(); });
   i.addEventListener('keydown', (e) => { const v = vis(); if (e.key === 'Enter') { if (v[at]) go(v[at].dataset.go); else if (!askIt.hidden) ask(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : v.length - 1)) % Math.max(1, v.length); mark(); v[at]?.scrollIntoView({ block: 'nearest' }); } });
   i.focus();

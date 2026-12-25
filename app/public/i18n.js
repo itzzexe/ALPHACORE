@@ -17,7 +17,7 @@ import { AR_ENT } from '/i18n-enterprise.js';
 import { AR_TRD } from '/i18n-trading.js';
 import { AR_GLD } from '/i18n-gold.js';
 import { AR_DEP } from '/i18n-deputy.js';
-import { AR_DSK } from '/i18n-desk.js';
+import { AR_DSK, AR_TOLD } from '/i18n-desk.js';
 
 export const LANGS = { en: 'English', ar: 'العربية' };
 const KEY = 'alphacore-lang';
@@ -1139,6 +1139,8 @@ export function t(s) {
   return AR[String(s).trim()] ?? s;
 }
 
+/** A notice, which has a name or a number in the middle of it. */
+export const told = (s) => { if (lang !== 'ar') return s; for (const [re, ar] of AR_TOLD) if (re.test(s)) return s.replace(re, ar); return t(s); };
 export const sectionName = (id, fallback) => (lang === 'ar' && SECTION_AR[id]) || fallback || id;
 export const divisionName = (id, fallback) => (lang === 'ar' && DIV_AR[id]) || fallback || id;
 

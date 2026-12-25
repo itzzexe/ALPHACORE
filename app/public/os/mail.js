@@ -20,7 +20,7 @@ export function safeLetter(html) {
 export async function render() {
   let folder = 'inbox'; let term = ''; let account = ''; let d = null; let list = []; let open = null; let ends = false;
   const el = mount(`<div class="mail"><nav class="ml-side" aria-label="${say('Folders')}"><button type="button" class="btn btn-primary" data-m="new">${ico('pencil')} ${say('Write')}</button><div class="ml-folders"></div><h3>${say('Mailboxes')}</h3><div class="ml-boxes"></div><button type="button" class="btn btn-ghost btn-sm" data-m="add">${ico('new')} ${say('Add a mailbox')}</button></nav>
-    <section class="ml-list"><header><input type="search" placeholder="${say('Search letters')}" aria-label="${say('Search letters')}">${ib('sync', 'reload', 'Bring new letters')}</header><div class="ml-rows"></div></section><article class="ml-read" tabindex="-1"></article></div>`, '', { keys: true });
+    <section class="ml-list"><header class="app-bar"><input type="search" placeholder="${say('Search letters')}" aria-label="${say('Search letters')}">${ib('sync', 'reload', 'Bring new letters')}</header><div class="ml-rows"></div></section><article class="ml-read" tabindex="-1"></article></div>`, '', { keys: true });
   const rows = $('.ml-rows', el); const read = $('.ml-read', el);
   const nothing = () => { open = null; el.firstElementChild.classList.remove('reading'); read.innerHTML = `<div class="ml-none">${ico('inbox')}<p>${say('Pick a letter to read it.')}</p></div>`; };
   const load = async (more) => {

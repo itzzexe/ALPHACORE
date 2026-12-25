@@ -5,9 +5,9 @@
 ### An AI company operating system where agents can act, but cannot silently exceed their authority.
 
 **An entire AI-native company inside a single Node process.**
-Two hundred and twenty departments across thirteen divisions, staffed by an AI workforce that drafts, builds,
+Two hundred and thirty-four departments across thirteen divisions, staffed by an AI workforce that drafts, builds,
 researches, sells, supports and **hires its own new employees** — reaching the real world through one guarded
-door, under 378 atomic permissions, with every consequential act written to a hash chain before it happens.
+door, under 382 atomic permissions, with every consequential act written to a hash chain before it happens.
 
 Two halves, kept apart on purpose. The **AI core** thinks and acts. The
 **enterprise core** records what is true — people, time, payroll, documents,
@@ -19,18 +19,18 @@ cannot do is any of that without a scope that permits it, a record that survives
 irreversible or costs money — a named person who said yes. The company runs itself; it does not answer to
 itself.
 
-<img src="https://img.shields.io/badge/departments-220-c0563a?style=flat-square" alt="220 departments">
+<img src="https://img.shields.io/badge/departments-234-c0563a?style=flat-square" alt="234 departments">
 <img src="https://img.shields.io/badge/divisions-13-a08f6a?style=flat-square" alt="13 divisions">
 <img src="https://img.shields.io/badge/cores-2_(AI_%2B_enterprise)-e07bd2?style=flat-square" alt="two cores: AI and enterprise">
-<img src="https://img.shields.io/badge/relationships-650-8d8477?style=flat-square" alt="650 declared relationships">
-<img src="https://img.shields.io/badge/API-1205_routes-4f9cf0?style=flat-square" alt="1205 API routes">
-<img src="https://img.shields.io/badge/permissions-378_atomic-e07bd2?style=flat-square" alt="378 atomic permissions">
+<img src="https://img.shields.io/badge/relationships-669-8d8477?style=flat-square" alt="669 declared relationships">
+<img src="https://img.shields.io/badge/API-1259_routes-4f9cf0?style=flat-square" alt="1259 API routes">
+<img src="https://img.shields.io/badge/permissions-382_atomic-e07bd2?style=flat-square" alt="382 atomic permissions">
 <img src="https://img.shields.io/badge/integrations-9_%2B_any_HTTP_API-2fd6a8?style=flat-square" alt="9 integrations plus any HTTP API">
 <img src="https://img.shields.io/badge/MCP-client_%2B_server-b78bff?style=flat-square" alt="MCP client and server">
 <img src="https://img.shields.io/badge/AI_providers-8_hosted_%2B_2_local-5ec3c9?style=flat-square" alt="8 hosted providers plus 2 local">
 <img src="https://img.shields.io/badge/audit-hash--chained-948b7d?style=flat-square" alt="hash-chained audit">
 <img src="https://img.shields.io/badge/chain-externally_witnessed-5d7f5f?style=flat-square" alt="externally witnessed chain">
-<img src="https://img.shields.io/badge/tests-697-78bf6d?style=flat-square" alt="697 tests">
+<img src="https://img.shields.io/badge/tests-731-78bf6d?style=flat-square" alt="731 tests">
 <img src="https://img.shields.io/badge/dependencies-1-78bf6d?style=flat-square" alt="one dependency">
 <img src="https://img.shields.io/badge/node-%E2%89%A522.5-cfa257?style=flat-square" alt="Node ≥ 22.5">
 <img src="https://img.shields.io/badge/licence-AGPL--3.0-948b7d?style=flat-square" alt="AGPL-3.0 licence">
@@ -57,7 +57,7 @@ where you watch both cores work — and every tunnel between them.*
 | [What this is](#what-this-is) · [What makes it different](#what-makes-it-different) | the argument |
 | [**A look inside**](#a-look-inside) · [**The architecture**](#the-architecture) · [The life of a run](#the-life-of-a-run) | screenshots, the drawing, the path every act takes |
 | [Quick start](#quick-start) · [First run](#first-run) · [Going live](#going-live) · [On a phone](#on-a-phone) | getting in |
-| [The company at a glance](#the-company-at-a-glance) · [How work moves](#how-work-moves-through-the-company) · [All 220 departments](#the-company--13-divisions-220-departments) | the shape |
+| [The company at a glance](#the-company-at-a-glance) · [How work moves](#how-work-moves-through-the-company) · [All 234 departments](#the-company--13-divisions-234-departments) | the shape |
 | [**The command deck**](#the-console) · [Live data](#the-world-outside-and-who-owns-the-company) · [The frontier](#the-frontier) · [The workforce improves itself](#the-workforce-improves-itself) | the newest floors: globe, live world, radar, atlas, naming, cap table |
 | [The engine room](#the-engine-room) · [The books](#the-books) · [Unit economics](#does-the-workforce-earn-its-keep) · [Standing orders](#standing-orders) · [Deep search](#deep-search) · [The outside world](#the-outside-world) · [The platform layer](#the-platform-layer) | the machinery |
 | [**The two cores**](#two-cores-one-company) · [The enterprise core](#the-enterprise-core) · [The bridges](#the-bridges) | the other galaxy |
@@ -103,6 +103,7 @@ honest.
 | **One dependency** | `@anthropic-ai/sdk`. Everything else is the standard library: `node:sqlite`, `node:crypto`, `node:http`. The WebSocket framing is hand-rolled against RFC 6455. |
 | **No build step** | The browser loads the same JavaScript that is in the repository. No bundler, no transpiler, no `dist/`. |
 | **Zero external requests from the console** | No fonts, no CDNs, no analytics, no telemetry. This is checked in the test sweep, not merely intended. |
+| **Nothing else to open** | Mail, video calls, a web browser, documents, sheets, slides, pictures and dashboards are in the console. See [the desk](#the-desk-one-place-for-the-whole-day). |
 | **Runs at zero cost** | Without a provider key it runs in deterministic mock mode. The entire platform is explorable for nothing. |
 | **Arabic is first-class** | Not a translation layer bolted on: a dictionary the shell speaks and a DOM pass over every rendered page, with RTL layout throughout. |
 
@@ -119,6 +120,10 @@ real through the gate on the day they were taken. Dark theme, English, unless
 the caption says otherwise.
 
 <table>
+<tr>
+<td width="50%"><img src="docs/screenshots/desktop.webp" alt="The desktop: departments and programs open in windows over a dark wallpaper, with a dock below"><br><sub><b>The desktop</b> — programs and departments in windows, side by side</sub></td>
+<td width="50%"><img src="docs/screenshots/sheets.webp" alt="The spreadsheet program: a budget with formulas, light theme"><br><sub><b>Sheets</b> — formulas and charts, in and out as Excel files</sub></td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/deputy.webp" alt="The deputy's page: a conversation with an orb, an act waiting for a yes, and its reports beside it"><br><sub><b>Your deputy</b> — say it or type it; it acts with your permissions and asks before anything grave.</sub></td>
 <td width="50%"><img src="docs/screenshots/control-ar.webp" alt="The control room in Arabic: the automation dial, open findings and the board of checks"><br><sub><b>غرفة السيطرة</b> — 34 rules checked every five minutes, and one dial for how much runs by itself.</sub></td>
@@ -364,18 +369,18 @@ library to a project whose whole point is that it has none.
 ```mermaid
 flowchart TD
   CORE(("◆ HARMONY<br/>orchestrator +<br/>audit chain"))
-  ENGINE["ENGINE · 13<br/>requests · agents · runs<br/>pipelines · providers"] --> CORE
-  WORLD["THE WORLD · 12<br/>integrations · the gate · vault<br/>web · browser · MCP · queue"] --> CORE
-  BUILD["BUILD · 17<br/>system design · products<br/>projects · releases · packages"] --> CORE
+  ENGINE["ENGINE · 14<br/>requests · agents · runs<br/>pipelines · providers"] --> CORE
+  WORLD["THE WORLD · 13<br/>integrations · the gate · vault<br/>web · browser · MCP · queue"] --> CORE
+  BUILD["BUILD · 21<br/>system design · products<br/>projects · releases · packages"] --> CORE
   DECIDE["DECIDE · 10<br/>human gate · decisions · budgets<br/>risks · evals · shadow company"] --> CORE
-  DATA["DATA · 13<br/>intelligence · segments · datasets<br/>archive · knowledge graph · deep search"] --> CORE
+  DATA["DATA · 16<br/>intelligence · segments · datasets<br/>archive · knowledge graph · deep search"] --> CORE
   MARKETING["MARKETING · 23<br/>brand · content · design · SEO<br/>paid · lifecycle · events · press"] --> CORE
   COMMERCE["COMMERCE · 10<br/>pricing · sales · customers<br/>success · revenue loop"] --> CORE
   CAPITAL["CAPITAL · 24<br/>finance · reports · FinOps · treasury<br/>money desk · ledger · bookkeeping · unit economics"] --> CORE
   OPERATE["OPERATE · 25<br/>incidents · support · assets<br/>legal · contact centre"] --> CORE
-  TALENT["TALENT · 24<br/>people · recruiting · academy<br/>memory · the floor · skills"] --> CORE
+  TALENT["TALENT · 28<br/>people · recruiting · academy<br/>memory · the floor · skills"] --> CORE
   TRUST["TRUST · 15<br/>SOC · compliance · sustainability<br/>provenance · red team"] --> CORE
-  EXEC["EXECUTIVE · 10<br/>board · investor relations<br/>comms · operating rhythm"] --> CORE
+  EXEC["EXECUTIVE · 11<br/>board · investor relations<br/>comms · operating rhythm"] --> CORE
   GOVERN["GOVERN · 24<br/>constitution · oversight · audit · standing orders<br/>watchtower · time machine · backups"] --> CORE
   classDef c1 fill:#c0563a,color:#f2f0ea,stroke:none
   classDef c2 fill:#b78bff,color:#14100c,stroke:none
@@ -408,7 +413,7 @@ flowchart TD
 ```
 
 Every department declares what it hands to, reviews for, audits, and remembers.
-Those declarations are data, not decoration: **650 relationships** that the map
+Those declarations are data, not decoration: **669 relationships** that the map
 draws, the trace walks hop by hop, and the launch audit checks. A department
 joined to nothing is a finding, not a diagram problem.
 
@@ -480,10 +485,10 @@ what the lenses light up.
 
 ---
 
-## The company — 13 divisions, 220 departments
+## The company — 13 divisions, 234 departments
 
 <details open>
-<summary><b>ENGINE · 13</b> — the workforce and the work</summary>
+<summary><b>ENGINE · 14</b> — the workforce and the work</summary>
 
 **Request desk** · **Agents** · **Workforce** · **Run queue** · **Pipelines** ·
 **Providers** · **Artifacts** · **Capacity** · **Workstreams** · **Model chains**
@@ -497,7 +502,7 @@ reclaimed to the queue at boot and recorded.
 </details>
 
 <details>
-<summary><b>BUILD · 17</b> — specifications, products, and shipping</summary>
+<summary><b>BUILD · 21</b> — specifications, products, and shipping</summary>
 
 **System design** · **Infrastructure** · **Products** · **Journeys** ·
 **Projects** · **Tasks** · **The Lab** · **Releases** · **Sprints (Scrum)** ·
@@ -522,7 +527,7 @@ tried without touching the real one.
 </details>
 
 <details>
-<summary><b>DATA · 13</b> — what the company knows, and how it finds out</summary>
+<summary><b>DATA · 16</b> — what the company knows, and how it finds out</summary>
 
 **Intelligence** · **Segments** · **Datasets** · **Archive** · **Knowledge** ·
 **Insights** · **Knowledge graph** · **Recall** · **Deep search**
@@ -587,7 +592,7 @@ messages, calls, voicemail and carrier webhooks verified by signature.
 </details>
 
 <details>
-<summary><b>TALENT · 24</b> — the workforce grows itself</summary>
+<summary><b>TALENT · 28</b> — the workforce grows itself</summary>
 
 **People** · **Org & personas** · **The society** · **Disputes** ·
 **Enablement** · **Recruiting** · **Academy** · **Agent memory** ·
@@ -614,7 +619,7 @@ finding is a blocker.
 </details>
 
 <details>
-<summary><b>EXECUTIVE · 10</b> — the long view</summary>
+<summary><b>EXECUTIVE · 11</b> — the long view</summary>
 
 **Board room** · **Investor relations** · **Internal comms** ·
 **Operating rhythm**
@@ -638,7 +643,7 @@ verifiable from the header.
 </details>
 
 <details>
-<summary><b>THE WORLD · 12</b> — everything outside this machine</summary>
+<summary><b>THE WORLD · 13</b> — everything outside this machine</summary>
 
 **Integrations** · **The gate** · **The vault** · **The open web** ·
 **The browser** · **MCP** · **The queue** · **Companies** · **API keys** ·
@@ -1386,7 +1391,7 @@ department rather than buried in Settings.
 | **Anchors** | The chain's head witnessed by an RFC 3161 timestamping authority, outside this disk. Verifying the chain proves it agrees with *itself*, which is exactly what a rewritten record also does — anybody who owns the file can edit it and recompute every hash. This is the only check that cannot be forged locally. |
 | **Erasure** | Crypto-shredding: a person's data sealed under their own key, so erasing them destroys the key while every hash still verifies. A right to be forgotten inside a record that cannot forget. It reaches the intelligence tables, support, and the contact centre — including a call transcript and the recording of somebody's voice, which are the most sensitive things here and the easiest to miss, because a recording is not equal to the phone number an erasure request names. |
 | **The desk** | Everything waiting on a person, ordered by what it blocks. Batches are recorded as one act naming every item, never as a dozen entries that read like a dozen judgements. |
-| **Roles** | Seven templates over the 378 permissions, with each irreversible power in exactly one of them. |
+| **Roles** | Seven templates over the 382 permissions, with each irreversible power in exactly one of them. |
 | **Model chains** | Which model does the work, and a canary that must pass — on the same day, against the chain in service — before it changes. An untested chain cannot be promoted, and an inconclusive canary does not count as evidence. |
 | **Recall** | Local embeddings via ollama, so search finds "the tool that reads receipts" from "invoice OCR platform" — trigrams score that pair at 0.000. Nothing leaves the machine. |
 | **Deliverability** | DKIM signing, and a preflight that reads live DNS to say what a receiver would conclude. Plus whether a call may lawfully be recorded, by jurisdiction. |
@@ -1481,6 +1486,31 @@ order, running a server command, answering a data-subject request, filing tax.
 <td width="50%"><img src="docs/screenshots/markets.webp" alt="The markets desk and its daily brief"></td>
 </tr>
 </table>
+
+### The desk: one place for the whole day
+
+The console can open as a **desktop** (`#/desktop`): windows that snap and keep
+their places, four workspaces, a dock, a launcher that finds any program or
+department, notices, and a lock screen the server enforces. Every department
+opens in a window beside the programs below. On a phone the same programs fill
+the screen. Whoever prefers the old home page keeps it, from quick settings.
+
+| Program | What it does | Where it stops |
+|---|---|---|
+| **Mail** | Letters between colleagues work on the first day and never leave the machine. A person's own outside mailbox is read over IMAP and answered over SMTP, past the gate. Bodies are sealed on disk and nobody else's mailbox can be opened, the owner's included. | Outside mail is off until switched on. Gmail, Yahoo and iCloud want an app password; Microsoft 365 no longer takes a password over IMAP, so it cannot be added. |
+| **Calls and meetings** | Voice, video, screen sharing, chat and recording, straight between the browsers and encrypted. A client joins from a link and waits to be let in. | Eight people in a room. Needs `https` or `localhost`; across strict networks, a TURN relay of your own. |
+| **Web browser** | A real Chrome on the server, one profile per person: any site, WhatsApp Web included, stays signed in. Private networks are refused. | Off until switched on, and Chrome must be on the server. There is no sound. Site names are recorded, and whoever administers the server could open the profile folder. |
+| **Calendar** | Month, week and list; repeats, invitations with answers, reminders, a call attached to an event. | |
+| **Writer, Sheets, Slides** | Documents, spreadsheets with formulas and charts, presentations with a speaker's view. They open and save `.docx`, `.xlsx` and `.pptx`. | Not Microsoft's programs: complex layouts and macros do not survive. The older `.doc`, `.xls` and `.ppt` do not open. |
+| **Photo editor, Vector drawing** | Layers, masks, selections, retouching and filters; shapes, the pen, words that stay sharp. Out as PNG, JPEG or SVG. | Not Adobe's: PSD and AI files do not open, and there are no boolean shape operations. |
+| **Dashboards** | Charts from the company's own records, from a sheet or from a file; a click on one filters the rest. A table is offered only to whoever may read it. | |
+| **Files** | One drawer for all of it: sharing to read or to write, thirty earlier versions, a bin. Sealed on disk. | Two people do not type in one file at once. The later save is told, and offered a copy. |
+| **Toolbox** | Calculator, converter, clocks, timer, whiteboard, player, PDF reader, recorder, camera, translation and rewriting, passwords, QR codes. | Translation and rewriting need a model. |
+| **Break room** | Six games; chess against the machine or a colleague, refereed by the server. | The other scores come from the players' own browsers. |
+
+What a person writes in private stays private: direct messages, mail and files
+reach neither the audit chain nor the owner. The chain records that a letter
+left the building, never what it said. The deputy asks before a letter goes out.
 
 ### The deputy, the control room and the kits
 
@@ -1776,7 +1806,7 @@ what happens: `block` refuses, `gate` stops for a person, `warn` records.
   answers nothing about the company), and `/webhooks/*` — carrier callbacks
   from the phone network, which cannot hold a token and are authenticated by
   the carrier's own signature instead
-- **378 atomic permissions** across 182 families (`decisions.approve`,
+- **382 atomic permissions** across 184 families (`decisions.approve`,
   `treasury.payout`, `egress.grant`, …). The superadmin holds `*`
 - The launch audit checks that every permission the API demands exists in the
   catalogue — a route guarded by a permission nobody can hold is permanently
@@ -1790,7 +1820,7 @@ what happens: `block` refuses, `gate` stops for a person, `warn` records.
 
 ### The API
 
-**1205 routes** — all JSON, all
+**1259 routes** — all JSON, all
 permission-checked, all under `/api`.
 
 ```bash
@@ -1866,7 +1896,7 @@ presence, the live ticker, and floor chat.
 |---|---|
 | `npm start` | run the server |
 | `npm run dev` | run with `--watch` |
-| `npm test` | 697 tests, each on its own database file. The suite reports 373 cases: the boot matrix is one declaration that runs eight times. |
+| `npm test` | 731 tests, each on its own database file. The suite reports 373 cases: the boot matrix is one declaration that runs eight times. |
 | `npm run prove` | prove the outside-world layer end to end |
 | `npm run prove:platform` | prove the platform layer end to end |
 | `npm run seed` | sample agents, runs and a tribunal case (mock, $0) |
@@ -1958,11 +1988,11 @@ credential — keep them together.
 
 ```
 app/
-  src/                239 modules, ~65,900 lines
+  src/                255 modules, ~70,300 lines
     server.js         one process: HTTP + console + workers + scheduler + WS
-    db.js             388 tables, forward-only migrations
+    db.js             403 tables, forward-only migrations
     audit.js          the hash chain
-    auth.js           sessions, 378 permissions, password generation
+    auth.js           sessions, 382 permissions, password generation
     router.js         tier → provider chain, with reviewer separation
     policy.js         reservation-first budgets
     ledger.js         double-entry books: the chart, the journal, four statements
@@ -1999,6 +2029,9 @@ app/
     engineering/      the scanner, the review board, GitHub, the app builder
     deputy.js         the deputy: words to acts, through the console's own routes;
                       deputy/ holds the patterns, the weights and the reports
+    desk.js           the desktop's own reads; mail.js, calls.js, agenda.js, papers.js,
+                      surf.js and play.js are the programs behind it
+    live.js, ws.js    the one live line: presence, chat, calls, the browser's picture
     control.js        34 checks over the record, the ladder and the dial
     institution.js    ready structures; institution/kits.js holds the eight
     core2/            the enterprise core: HR, finance, bank, ops, remittances
@@ -2032,7 +2065,7 @@ app/
     sweep.mjs         every page, both themes, both languages, two widths
   deploy/             a systemd unit, and Windows scripts that drain rather
                       than kill
-  test/               697 tests across fifty-seven files
+  test/               731 tests across sixty files
   config/             agents, providers, rituals
   data/               yours, not the project's — gitignored
   workspace/          what the workforce produced — gitignored
@@ -2056,7 +2089,7 @@ Nothing here is claimed from inspection. Every number is measured — including
 the numbers in this file.
 
 ```bash
-npm test                        # 697 tests
+npm test                        # 731 tests
 npm run prove                   # the outside world, end to end
 npm run prove:platform          # the platform layer, end to end
 node scripts/launch-audit.mjs   # 21 checks; non-zero exit on a blocker
@@ -2140,8 +2173,8 @@ that fetched nothing is reported as hollow and everything else is reported with
 its numbers. The current reading is **156 of 156 backed by a live endpoint, none
 erroring**, with three bare on a fresh database.
 
-**The browser sweep** opens all 220 departments in both themes and both
-languages, at 1440×900 and again at 390×844 — 880 renders each — and fails on a
+**The browser sweep** opens all 234 departments in both themes and both
+languages, at 1440×900 and again at 390×844 — 936 renders each — and fails on a
 blank page, a console error, a horizontal overflow, a request to any host but its
 own, **or any control without an accessible name**. An accessibility pass
 somebody runs once is a state the code leaves within a month.

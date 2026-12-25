@@ -219,17 +219,18 @@ test('the browser: private networks are refused, words are searched, and it is o
   p.close();
 });
 
+const lineTo = (server) => async (query) => {
+  const ws = new WebSocket(`ws://127.0.0.1:${server.address().port}/live?${query}`); const heard = [];
+  ws.onmessage = (e) => heard.push(JSON.parse(e.data));
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('refused')); });
+  return { ws, heard, say: (o) => ws.send(JSON.stringify({ type: 'call', ...o })), async wait(op) { for (let i = 0; i < 100; i++) { const m = heard.find((x) => x.op === op); if (m) return m; await new Promise((r) => setTimeout(r, 20)); } throw new Error(`never heard ${op}: ${JSON.stringify(heard).slice(0, 400)}`); } };
+};
 test('two people and a guest in one call, over real sockets: the guest hears nothing until let in, and never the company', async () => {
   const { handleUpgrade, broadcast } = await import('../src/live.js');
   const http = await import('node:http');
   const server = http.createServer(); server.on('upgrade', handleUpgrade);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const line = async (query) => {
-    const ws = new WebSocket(`ws://127.0.0.1:${server.address().port}/live?${query}`); const heard = [];
-    ws.onmessage = (e) => heard.push(JSON.parse(e.data));
-    await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('refused')); });
-    return { ws, heard, say: (o) => ws.send(JSON.stringify({ type: 'call', ...o })), async wait(op) { for (let i = 0; i < 100; i++) { const m = heard.find((x) => x.op === op); if (m) return m; await new Promise((r) => setTimeout(r, 20)); } throw new Error(`never heard ${op}: ${JSON.stringify(heard).slice(0, 400)}`); } };
-  };
+  const line = lineTo(server);
   await assert.rejects(line('token=nonsense'));
   const token = Auth.login('sara', 'correct horse battery').token;
   const s1 = await line(`token=${token}`);
@@ -252,6 +253,22 @@ test('two people and a guest in one call, over real sockets: the guest hears not
   Auth.lockSession(token); s1.say({ op: 'say', text: 'after the lock' });
   await g.wait('went'); assert.ok(!g.heard.some((m) => m.text === 'after the lock'));
   g.ws.close(); server.close(); server.closeAllConnections?.();
+});
+
+test('one of two hangs up: the other is not left talking to nobody, and hears their own words once', async () => {
+  const { handleUpgrade } = await import('../src/live.js');
+  const http = await import('node:http');
+  const server = http.createServer(); server.on('upgrade', handleUpgrade);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const line = lineTo(server); const pass = 'correct horse battery';
+  const a = await line(`token=${Auth.login('sara', pass).token}`); const b = await line(`token=${Auth.login('omar', pass).token}`);
+  const room = await ok(sara, 'POST', '/api/calls', { to: ['omar'] });
+  a.say({ op: 'join', code: room.code }); await a.wait('joined'); b.say({ op: 'join', code: room.code }); await b.wait('joined');
+  a.say({ op: 'say', text: 'hello' }); await b.wait('say'); assert.ok(!a.heard.some((m) => m.op === 'say'), 'the page drew it already');
+  b.say({ op: 'leave' }); await a.wait('went'); assert.equal(one('SELECT ended_at FROM call_rooms WHERE code = ?', room.code).ended_at, null, 'a dropped line gets a moment');
+  await new Promise((r) => setTimeout(r, 6200)); await a.wait('ended');
+  assert.ok(one('SELECT ended_at FROM call_rooms WHERE code = ?', room.code).ended_at);
+  a.ws.close(); b.ws.close(); server.close(); server.closeAllConnections?.();
 });
 
 test('a STUN question gets the asker\'s own address back', () => {

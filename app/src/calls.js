@@ -178,6 +178,8 @@ function stand(client) {
   everyone(r, { type: 'call', op: 'went', code: at.code, peer: at.peer });
   // Nobody left inside a direct call: it is over. A room stays for next time.
   if (!r.seats.size) { const row = roomRow(at.code); if (row?.kind === 'direct') finish(row); else if (!r.lobby.size) rooms.delete(at.code); }
+  // One of two hung up. The other is not left talking to nobody — but a dropped line gets a moment to come back.
+  else if (r.seats.size === 1) { const row = roomRow(at.code); if (row?.kind === 'direct' && J(row.invited, []).length === 1) setTimeout(() => { if (rooms.get(at.code) === r && r.seats.size === 1) finish(roomRow(at.code)); }, 6000).unref(); }
 }
 
 const OPS = {
@@ -213,7 +215,7 @@ const OPS = {
     for (const k of ['mic', 'cam', 'hand', 'screen']) if (typeof m[k] === 'boolean') s.state[k] = m[k];
     everyone(r, { type: 'call', op: 'state', peer: seatView(s) }, s.peer);
   },
-  say(client, m, r) { const text = String(m.text || '').slice(0, 2000); if (text.trim()) everyone(r, { type: 'call', op: 'say', from: client.who, text }); },
+  say(client, m, r) { const text = String(m.text || '').slice(0, 2000); if (text.trim()) everyone(r, { type: 'call', op: 'say', from: client.who, text }, client.seat.peer); },
   // Everybody is told, and told by the server: the person recording cannot forget to.
   record(client, m, r) {
     if (client.guest || (r.recording && r.recording !== client.seat.peer)) return;

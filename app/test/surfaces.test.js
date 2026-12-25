@@ -121,15 +121,15 @@ test('every department in the catalogue still has a page in the console', () => 
   assert.deepEqual(missing, [], `these departments have no page:\n${missing.join('\n')}`);
 });
 
-test('every department sits behind exactly one of the eight doors', () => {
+test('every department sits behind exactly one of the doors', () => {
   const a = surfaceAudit();
   assert.deepEqual(a.unfiled, [], 'a department nobody filed can only be reached by typing its URL');
   assert.deepEqual(a.duplicated, [], 'a department behind two doors is a menu that disagrees with itself');
   assert.deepEqual(a.dangling, [], 'a door pointing at a department that does not exist');
-  // Twelve in the AI core, six in the enterprise core. Asserted as a total so
+  // Thirteen in the AI core, six in the enterprise core. Asserted as a total so
   // adding a door without deciding which core it belongs to fails here rather
   // than showing up in the menu.
-  assert.equal(a.surfaces, 18);
+  assert.equal(a.surfaces, 19);
   assert.equal(a.departments, sectionCatalog().length);
 
   // And the resolved view agrees with the raw declaration, so the navigation
@@ -148,7 +148,9 @@ test('the doors are exactly the ones the design names, in each core', () => {
     // deserves a heading nobody wanders into by accident.
     // Governance and assurance became a door when the second and third lines of
     // defence — policies, ISO, internal audit, AML — outgrew the Company one.
-    ['ask', 'work', 'engineering', 'ship', 'approvals', 'company', 'intelligence', 'money', 'assurance', 'markets', 'people', 'world'],
+    // The desk comes first: mail, calls, papers and the browser are what a
+    // person opens before any department.
+    ['desk', 'ask', 'work', 'engineering', 'ship', 'approvals', 'company', 'intelligence', 'money', 'assurance', 'markets', 'people', 'world'],
   );
   // The enterprise core keeps its own five. Same boundary the bridges enforce
   // in the data — a surface claiming both cores, or neither, would put an HR
