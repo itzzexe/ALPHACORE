@@ -217,6 +217,9 @@ export const PERMS = [
   'livedata.view', 'livedata.lookup', 'livedata.manage', 'equity.view', 'equity.manage', 'equity.issue',
   // Talking to the deputy lends it nothing: it acts with the speaker's own keys.
   'deputy.view', 'deputy.use', 'control.view', 'control.manage', 'institution.view', 'institution.apply',
+  // A desk of one's own: mail, calls, calendar, files, games. None of it opens anybody else's.
+  // Browsing is apart, because it runs a browser on this server; manage is the switches.
+  'desk.view', 'desk.use', 'desk.manage', 'surf.use',
   'radar.view', 'radar.manage', 'atlas.view', 'atlas.manage', 'naming.view', 'naming.manage',
 ];
 
@@ -547,7 +550,26 @@ export function userForToken(token) {
       `+${IDLE_DAYS} days`, `+${IDLE_DAYS} days`, token,
     );
   }
-  return publicUser(u);
+  return { ...publicUser(u), ...(s.locked ? { locked: true } : {}) };
+}
+
+/**
+ * The screen is locked, on the server: until the password comes, this session
+ * answers nothing. A lock drawn over the page is a curtain — a reload, or
+ * anybody with the developer tools open, walks round it.
+ */
+export function lockSession(token) { exec('UPDATE sessions SET locked = 1 WHERE token = ?', token); return { locked: true }; }
+export function unlockSession(token, password, { ip = null } = {}) {
+  const s = one('SELECT user_id FROM sessions WHERE token = ?', token);
+  const u = s && one("SELECT * FROM users WHERE id = ? AND status = 'active'", s.user_id);
+  if (!u) throw new Error('sign in again');
+  const recent = one("SELECT COUNT(*) AS n FROM login_attempts WHERE username = ? AND ok = 0 AND reason = 'unlock' AND at > datetime('now','-15 minutes')", u.username).n;
+  if (recent >= MAX_PER_ACCOUNT) throw new TooManyAttempts(900);
+  const good = checkPassword(password || '', u.pass);
+  recordAttempt({ username: u.username, ip, ok: good, reason: 'unlock' });
+  if (!good) throw new Error('that is not the password');
+  exec('UPDATE sessions SET locked = 0 WHERE token = ?', token);
+  return { locked: false };
 }
 
 // ------------------------------------------------------------ second factor --

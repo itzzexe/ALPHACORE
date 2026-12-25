@@ -98,6 +98,15 @@ import * as BoardPack from './boardpack.js';
 import * as Insider from './insider.js';
 import * as SelfImprove from './selfimprove.js';
 import * as Deputy from './deputy.js';
+import * as Desk from './desk.js';
+import * as Mail from './mail.js';
+import * as Calls from './calls.js';
+import * as Agenda from './agenda.js';
+import * as Papers from './papers.js';
+import * as Craft from './craft.js';
+import * as Play from './play.js';
+import * as Surf from './surf.js';
+import { seeNotices } from './notices.js';
 import * as Control from './control.js';
 import * as Institution from './institution.js';
 import * as Globe from './globe.js';
@@ -176,7 +185,7 @@ import {
 import {
   chatOverview, messages as chatMessages, post as chatPost, markRead as chatMarkRead,
   openDm as chatOpenDm, react as chatReact, editMessage as chatEdit, pin as chatPin,
-  deleteMessage as chatDelete, search as chatSearch,
+  deleteMessage as chatDelete, search as chatSearch, enter as chatEnter, enterMessage as chatEnterMessage,
 } from './chat.js';
 import {
   METHODS, DEPARTMENTS as CYCLE_DEPARTMENTS, createWorkstream, listWorkstreams, getWorkstream,
@@ -581,7 +590,7 @@ const routes = [
   ['GET', /^\/api\/hunt\/lookup$/, (_p, _b, url) => lookup(url.searchParams.get('q'))],
   ['GET', /^\/api\/hunt\/list$/, () => ({ hunts: huntsList({}) })],
   ['GET', /^\/api\/hunt\/(\d+)$/, ([id]) => huntDetail(Number(id))],
-  ['POST', /^\/api\/hunt$/, (_p, body) => hunt({
+  ['POST', /^\/api\/hunt$/, async (_p, body) => hunt({
     question: need(body, 'question'), actor: need(body, 'actor'),
     rounds: body?.rounds ? Number(body.rounds) : undefined,
     maxUsd: body?.maxUsd ? Number(body.maxUsd) : undefined,
@@ -593,7 +602,7 @@ const routes = [
   ['GET', /^\/api\/browser$/, () => browserOverview()],
   ['GET', /^\/api\/browser\/list$/, () => ({ sessions: sessionsList({}) })],
   ['GET', /^\/api\/browser\/(\d+)$/, ([id]) => sessionDetail(Number(id))],
-  ['POST', /^\/api\/browser$/, (_p, body) => drive({
+  ['POST', /^\/api\/browser$/, async (_p, body) => drive({
     goal: need(body, 'goal'), actor: need(body, 'actor'),
     startUrl: body?.startUrl || null,
     maxSteps: body?.maxSteps ? Number(body.maxSteps) : undefined,
@@ -601,7 +610,7 @@ const routes = [
   })],
   // Approving is its own permission and its own act: the signature is for the
   // step that was shown, never for the session.
-  ['POST', /^\/api\/browser\/(\d+)\/approve$/, ([id], body) => approveStep({
+  ['POST', /^\/api\/browser\/(\d+)\/approve$/, async ([id], body) => approveStep({
     id: Number(id), actor: need(body, 'actor'), note: body?.note || null,
   })],
   ['POST', /^\/api\/browser\/(\d+)\/refuse$/, ([id], body) => refuseStep({
@@ -629,7 +638,7 @@ const routes = [
   ['POST', /^\/api\/standing\/(\d+)\/pause$/, ([id], body) => pauseOrder({ id: Number(id), actor: need(body, 'actor'), why: body?.why || '' })],
   ['POST', /^\/api\/standing\/(\d+)\/resume$/, ([id], body) => resumeOrder({ id: Number(id), actor: need(body, 'actor') })],
   ['POST', /^\/api\/standing\/(\d+)\/delete$/, ([id], body) => deleteOrder({ id: Number(id), actor: need(body, 'actor') })],
-  ['POST', /^\/api\/standing\/(\d+)\/fire$/, ([id], body) => fireOrder(Number(id), { manual: true, actor: need(body, 'actor') })],
+  ['POST', /^\/api\/standing\/(\d+)\/fire$/, async ([id], body) => fireOrder(Number(id), { manual: true, actor: need(body, 'actor') })],
 
   // --- Work that failed for good, and was written down and never read ---
   ['GET', /^\/api\/deadletter$/, () => deadLetterOverview()],
@@ -671,7 +680,7 @@ const routes = [
 
   // Recall, and which of the two kinds of it is in use.
   ['GET', /^\/api\/embeddings$/, () => embeddingsOverview()],
-  ['POST', /^\/api\/embeddings\/reindex$/, () => reindex()],
+  ['POST', /^\/api\/embeddings\/reindex$/, async () => reindex()],
 
   // Everything waiting on a person, and who may sit at that desk.
   ['GET', /^\/api\/approvals$/, (_p, _b, _u, user) => deskOverview(user)],
@@ -696,7 +705,7 @@ const routes = [
   ['POST', /^\/api\/tiers\/propose$/, (_p, body) => proposeChain({
     tier: need(body, 'tier'), chain: need(body, 'chain'), note: body.note || null, actor: need(body, 'actor'),
   })],
-  ['POST', /^\/api\/tiers\/(\d+)\/canary$/, ([id]) => runCanary({ proposalId: Number(id), route })],
+  ['POST', /^\/api\/tiers\/(\d+)\/canary$/, async ([id]) => runCanary({ proposalId: Number(id), route })],
   ['POST', /^\/api\/tiers\/(\d+)\/promote$/, ([id], body) => promoteChain({
     proposalId: Number(id), actor: need(body, 'actor'), acceptRegressions: Boolean(body.acceptRegressions),
   })],
@@ -708,7 +717,7 @@ const routes = [
 
   // Draining, alerting, and whether a backup has ever left this machine.
   ['GET', /^\/api\/lifecycle$/, () => lifecycleOverview()],
-  ['POST', /^\/api\/lifecycle\/alert-test$/, (_p, body) => alert({
+  ['POST', /^\/api\/lifecycle\/alert-test$/, async (_p, body) => alert({
     level: 'info', subject: 'A test from AlphaCore',
     text: 'If you are reading this, alerts reach you.', channel: body.channel || null,
   })],
@@ -1196,7 +1205,7 @@ const routes = [
   ['GET', /^\/api\/anchors$/, () => anchorsOverview()],
   ['GET', /^\/api\/anchors\/verify$/, () => verifyAnchors()],
   ['GET', /^\/api\/anchors\/(\d+)\/evidence$/, ([id]) => anchorEvidence(Number(id))],
-  ['POST', /^\/api\/anchors$/, (_p, body) => anchorNow({ kind: body.witness || null, actor: need(body, 'actor') })],
+  ['POST', /^\/api\/anchors$/, async (_p, body) => anchorNow({ kind: body.witness || null, actor: need(body, 'actor') })],
   ['POST', /^\/api\/push\/subscribe$/, (_p, body, _u, user) =>
     pushSubscribe({ userId: user.id, subscription: need(body, 'subscription'), agent: body.userAgent })],
   ['POST', /^\/api\/push\/unsubscribe$/, (_p, body, _u, user) =>
@@ -1253,13 +1262,13 @@ const routes = [
     toNumber: need(body, 'toNumber'), purpose: need(body, 'purpose'), customerId: body.customerId || null,
     agentId: body.agentId || null, voice: body.voice || 'ava', language: body.language || 'en', actor: need(body, 'actor'),
   }) })],
-  ['POST', /^\/api\/contact\/calls\/(\d+)\/place$/, ([id], body) => placeCall(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/contact\/calls\/(\d+)\/place$/, async ([id], body) => placeCall(Number(id), { actor: need(body, 'actor') })],
   ['POST', /^\/api\/contact\/calls\/(\d+)\/disposition$/, ([id], body) => { dispositionCall(Number(id), { outcome: need(body, 'outcome'), followUp: body.followUp || null, actor: need(body, 'actor') }); return { ok: true }; }],
   ['POST', /^\/api\/contact\/messages$/, (_p, body) => ({ id: sendMessage({
     toNumber: need(body, 'toNumber'), body: body.body || null, channel: body.channel || 'sms',
     customerId: body.customerId || null, draftWith: body.draftWith || null, actor: need(body, 'actor'),
   }) })],
-  ['POST', /^\/api\/contact\/messages\/(\d+)\/send$/, ([id], body) => deliverMessage(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/contact\/messages\/(\d+)\/send$/, async ([id], body) => deliverMessage(Number(id), { actor: need(body, 'actor') })],
 
   // --- Marketing: audience, promise, channels, calendar, search, lifecycle ---
   ['GET', /^\/api\/mkt$/, () => marketingDesk()],
@@ -1274,7 +1283,7 @@ const routes = [
     personaId: body.personaId || null, campaignId: body.campaignId || null, dueDate: body.dueDate || null,
     brief: body.brief || null, actor: need(body, 'actor'),
   }) })],
-  ['POST', /^\/api\/mkt\/calendar\/(\d+)\/commission$/, ([id], body) => commissionContent(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/mkt\/calendar\/(\d+)\/commission$/, async ([id], body) => commissionContent(Number(id), { actor: need(body, 'actor') })],
   ['POST', /^\/api\/mkt\/seo$/, (_p, body) => researchKeywords({ topic: need(body, 'topic'), language: body.language || 'en', actor: need(body, 'actor') })],
   ['POST', /^\/api\/mkt\/sequences$/, (_p, body) => ({ id: createSequence({ name: need(body, 'name'), goal: need(body, 'goal'), audience: body.audience || null, actor: need(body, 'actor') }) })],
   ['POST', /^\/api\/mkt\/sequences\/(\d+)\/state$/, ([id], body) => { setSequenceState(Number(id), { state: need(body, 'state'), actor: need(body, 'actor') }); return { ok: true }; }],
@@ -1319,20 +1328,21 @@ const routes = [
 
   // --- The floor: humans and AI employees in the same rooms ---
   ['GET', /^\/api\/chat$/, (_p, _b, url) => chatOverview(url.searchParams.get('actor'))],
+  // Every one of these asks first whether the room is the caller's to be in: a direct conversation is not the company's.
   ['GET', /^\/api\/chat\/(\d+)$/, ([id], _b, url) => ({
-    channel: one('SELECT * FROM chat_channels WHERE id = ?', Number(id)),
+    channel: one('SELECT * FROM chat_channels WHERE id = ?', chatEnter(id, url.searchParams.get('actor'))),
     messages: chatMessages(Number(id), { since: Number(url.searchParams.get('since') || 0) }),
   })],
   ['POST', /^\/api\/chat\/(\d+)$/, ([id], body) => chatPost({
-    channelId: Number(id), body: need(body, 'body'), parentId: body.parentId || null, actor: need(body, 'actor'),
+    channelId: chatEnter(id, need(body, 'actor')), body: need(body, 'body'), parentId: body.parentId || null, actor: need(body, 'actor'),
   })],
-  ['POST', /^\/api\/chat\/(\d+)\/read$/, ([id], body) => chatMarkRead(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/chat\/(\d+)\/read$/, ([id], body) => chatMarkRead(chatEnter(id, need(body, 'actor')), { actor: need(body, 'actor') })],
   ['POST', /^\/api\/chat\/dm$/, (_p, body) => chatOpenDm(need(body, 'actor'), need(body, 'with'))],
-  ['POST', /^\/api\/chat\/msg\/(\d+)\/react$/, ([id], body) => chatReact(Number(id), { emoji: need(body, 'emoji'), actor: need(body, 'actor') })],
-  ['POST', /^\/api\/chat\/msg\/(\d+)\/edit$/, ([id], body) => { chatEdit(Number(id), { body: need(body, 'body'), actor: need(body, 'actor') }); return { ok: true }; }],
-  ['POST', /^\/api\/chat\/msg\/(\d+)\/pin$/, ([id], body) => chatPin(Number(id), { actor: need(body, 'actor') })],
-  ['POST', /^\/api\/chat\/msg\/(\d+)\/delete$/, ([id], body, _u, user) => { chatDelete(Number(id), { actor: need(body, 'actor'), isOwner: Boolean(user?.isOwner) }); return { ok: true }; }],
-  ['GET', /^\/api\/chat\/search$/, (_p, _b, url) => chatSearch(url.searchParams.get('q') || '')],
+  ['POST', /^\/api\/chat\/msg\/(\d+)\/react$/, ([id], body) => chatReact(chatEnterMessage(id, need(body, 'actor')), { emoji: need(body, 'emoji'), actor: need(body, 'actor') })],
+  ['POST', /^\/api\/chat\/msg\/(\d+)\/edit$/, ([id], body) => { chatEdit(chatEnterMessage(id, need(body, 'actor')), { body: need(body, 'body'), actor: need(body, 'actor') }); return { ok: true }; }],
+  ['POST', /^\/api\/chat\/msg\/(\d+)\/pin$/, ([id], body) => chatPin(chatEnterMessage(id, need(body, 'actor')), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/chat\/msg\/(\d+)\/delete$/, ([id], body, _u, user) => { chatDelete(chatEnterMessage(id, need(body, 'actor')), { actor: need(body, 'actor'), isOwner: Boolean(user?.isOwner) }); return { ok: true }; }],
+  ['GET', /^\/api\/chat\/search$/, (_p, _b, url) => chatSearch(url.searchParams.get('q') || '', { me: url.searchParams.get('actor') })],
 
   // --- The iteration engine: workstreams, the universal auditor, sprints ---
   ['GET', /^\/api\/workstreams$/, () => ({ methods: METHODS, departments: CYCLE_DEPARTMENTS, workstreams: listWorkstreams() })],
@@ -1529,7 +1539,7 @@ const routes = [
 
   // --- Ask AlphaCore: one input in front of a hundred and forty departments ---
   ['GET', /^\/api\/ask$/, () => askRules()],
-  ['POST', /^\/api\/ask$/, (_p, body, _url, user) => ask(need(body, 'q'), { actor: `human:${user.username}` })],
+  ['POST', /^\/api\/ask$/, async (_p, body, _url, user) => ask(need(body, 'q'), { actor: `human:${user.username}` })],
 
   // --- Pricing: the record every other agent must cite ---
   ['GET', /^\/api\/pricing$/, () => ({ records: listPricing(), approved: approvedPricing() })],
@@ -2047,7 +2057,7 @@ const routes = [
   })],
   ['POST', /^\/api\/connectors\/([a-z0-9:_-]+)\/state$/, ([id], body) => setConnectorState(id, need(body, 'state'), { actor: body.actor })],
   ['POST', /^\/api\/connectors\/([a-z0-9:_-]+)\/allowlist$/, ([id], body) => setAllowlist(id, body.allowlist || [], { actor: body.actor })],
-  ['POST', /^\/api\/connectors\/([a-z0-9:_-]+)\/call$/, ([id], body) => callConnector({
+  ['POST', /^\/api\/connectors\/([a-z0-9:_-]+)\/call$/, async ([id], body) => callConnector({
     connector: id, capability: need(body, 'capability'), args: body.args || {},
     actor: body.actor, reason: body.reason || 'called by hand from the console',
   })],
@@ -2073,7 +2083,7 @@ const routes = [
 
   // --- the gate: every attempt to touch anything outside ---
   ['GET', /^\/api\/egress$/, () => egressOverview()],
-  ['POST', /^\/api\/egress\/(\d+)\/release$/, ([id], body) => releaseGated(Number(id), { actor: need(body, 'actor') })],
+  ['POST', /^\/api\/egress\/(\d+)\/release$/, async ([id], body) => releaseGated(Number(id), { actor: need(body, 'actor') })],
   ['POST', /^\/api\/egress\/(\d+)\/deny$/, ([id], body) => denyGated(Number(id), { actor: need(body, 'actor'), why: body.why || '' })],
   ['GET', /^\/api\/scopes\/([A-Za-z0-9-]+)$/, ([agentId]) => scopesFor(agentId)],
   ['POST', /^\/api\/scopes$/, (_p, body) => grantScope({
@@ -2092,9 +2102,9 @@ const routes = [
   // --- the web ---
   ['GET', /^\/api\/web$/, () => webOverview()],
   ['GET', /^\/api\/web\/(\d+)$/, ([id]) => readFetch(Number(id))],
-  ['POST', /^\/api\/web\/fetch$/, (_p, body) => fetchPage(need(body, 'url'), { agentId: body.agentId || null })],
-  ['POST', /^\/api\/web\/search$/, (_p, body) => searchWeb(need(body, 'query'), { agentId: body.agentId || null })],
-  ['POST', /^\/api\/web\/browse$/, (_p, body) => browsePage(need(body, 'url'), { agentId: body.agentId || null, screenshot: Boolean(body.screenshot) })],
+  ['POST', /^\/api\/web\/fetch$/, async (_p, body) => fetchPage(need(body, 'url'), { agentId: body.agentId || null })],
+  ['POST', /^\/api\/web\/search$/, async (_p, body) => searchWeb(need(body, 'query'), { agentId: body.agentId || null })],
+  ['POST', /^\/api\/web\/browse$/, async (_p, body) => browsePage(need(body, 'url'), { agentId: body.agentId || null, screenshot: Boolean(body.screenshot) })],
 
   // --- MCP ---
   ['GET', /^\/api\/mcp$/, () => mcpOverview()],
@@ -2102,8 +2112,8 @@ const routes = [
     id: need(body, 'id'), label: body.label, transport: body.transport || 'stdio',
     command: body.command, args: body.args || [], url: body.url, envNames: body.envNames || [], actor: body.actor,
   })],
-  ['POST', /^\/api\/mcp\/([a-z0-9:_-]+)\/sync$/, ([id]) => syncServer(id)],
-  ['POST', /^\/api\/mcp\/([a-z0-9:_-]+)\/call$/, ([id], body) => callTool({
+  ['POST', /^\/api\/mcp\/([a-z0-9:_-]+)\/sync$/, async ([id]) => syncServer(id)],
+  ['POST', /^\/api\/mcp\/([a-z0-9:_-]+)\/call$/, async ([id], body) => callTool({
     serverId: id, tool: need(body, 'tool'), args: body.args || {}, agentId: body.agentId || null,
   })],
   ['GET', /^\/api\/mcp\/tools$/, () => ({ tools: allTools(), exposed: ALPHACORE_TOOLS })],
@@ -2152,7 +2162,7 @@ const routes = [
 
   // --- the red team ---
   ['GET', /^\/api\/redteam$/, () => redteamOverview()],
-  ['POST', /^\/api\/redteam\/run$/, (_p, body) => runRedTeam({ only: body.only || null, actor: body.actor })],
+  ['POST', /^\/api\/redteam\/run$/, async (_p, body) => runRedTeam({ only: body.only || null, actor: body.actor })],
   ['POST', /^\/api\/redteam\/(\d+)\/fixed$/, ([id], body) => markFixed(Number(id), { actor: body.actor })],
 
   // --- the knowledge graph ---
@@ -2165,7 +2175,7 @@ const routes = [
   ['GET', /^\/api\/revenue$/, () => revenueOverview()],
   ['POST', /^\/api\/revenue\/source$/, (_p, body) => ({ created: sourceFromIntel({ limit: body.limit || 3 }) })],
   ['POST', /^\/api\/revenue\/tick$/, () => ({ moved: revenueTick() })],
-  ['POST', /^\/api\/revenue\/(\d+)\/outreach$/, ([id], body) => sendOutreach({
+  ['POST', /^\/api\/revenue\/(\d+)\/outreach$/, async ([id], body) => sendOutreach({
     dealId: Number(id), connector: body.connector || 'gmail', to: need(body, 'to'),
     agentId: body.agentId || null, actor: body.actor,
   })],
@@ -2569,12 +2579,80 @@ const routes = [
   ['POST', /^\/api\/selfimprove\/rewrite\/(\d+)$/, (p, body, _u, user) => SelfImprove.decideRewrite({ id: Number(p[0]), verdict: need(body, 'verdict'), actor: `human:${user.username}` })],
   ['POST', /^\/api\/selfimprove\/version\/(\d+)\/revert$/, (p, _b, _u, user) => SelfImprove.revertVersion({ id: Number(p[0]), actor: `human:${user.username}` })],
   ['POST', /^\/api\/selfimprove\/mode$/, (_p, body, _u, user) => SelfImprove.setMode({ mode: need(body, 'mode'), actor: `human:${user.username}` })],
+  // --- The desk: mail, calls, calendar, files, games. Everything here is the caller's own; no permission opens somebody else's. ---
+  ['GET', /^\/api\/desk$/, (_p, _b, _u, user) => Desk.overview({ user })],
+  ['POST', /^\/api\/desk\/prefs$/, (_p, body, _u, user) => Desk.setPrefs({ user, patch: body })],
+  ['POST', /^\/api\/desk\/notices\/seen$/, (_p, body, _u, user) => seeNotices(user, body.id || null)],
+  ['GET', /^\/api\/desk\/settings$/, () => Desk.settings()],
+  ['POST', /^\/api\/desk\/settings$/, (_p, body, _u, user) => Desk.setSettings({ body, actor: `human:${user.username}` })],
+  ['POST', /^\/api\/desk\/outside$/, (_p, body, _u, user) => { const a = { on: Boolean(body.on), actor: `human:${user.username}` }; if (need(body, 'what') === 'mail') Mail.setOutside(a); else Surf.setOn(a); return Desk.settings(); }],
+  ['POST', /^\/api\/desk\/assist$/, async (_p, body, _u, user) => Desk.assist({ user, kind: need(body, 'kind'), text: body.text, wish: body.wish })],
+
+  ['GET', /^\/api\/mail$/, (_p, _b, url, user) => { const g = (k) => url.searchParams.get(k); return Mail.overview({ user, folder: g('folder') || 'inbox', term: g('q') || '', accountId: g('account'), before: g('before') }); }],
+  ['GET', /^\/api\/mail\/contacts$/, (_p, _b, _u, user) => Mail.contacts(user)],
+  ['POST', /^\/api\/mail\/sync$/, async (_p, _b, _u, user) => Mail.syncMine(user)],
+  ['POST', /^\/api\/mail\/send$/, async (_p, body, _u, user) => Mail.send({ user, body })],
+  ['POST', /^\/api\/mail\/draft$/, (_p, body, _u, user) => Mail.saveDraft({ user, body })],
+  ['POST', /^\/api\/mail\/accounts$/, async (_p, body, _u, user) => Mail.addAccount({ user, body })],
+  ['POST', /^\/api\/mail\/accounts\/(\d+)$/, (p, body, _u, user) => (body.remove ? Mail.removeAccount({ user, id: p[0] }) : Mail.editAccount({ user, id: p[0], body }))],
+  ['GET', /^\/api\/mail\/(\d+)$/, (p, _b, _u, user) => Mail.readOne({ user, id: p[0] })],
+  ['GET', /^\/api\/mail\/(\d+)\/files\/(\d+)$/, (p, _b, _u, user) => { const f = Mail.attachment({ user, id: p[0], index: p[1] }); return { __raw: { contentType: 'application/octet-stream', filename: f.name, body: f.data } }; }],
+  ['POST', /^\/api\/mail\/(\d+)\/flag$/, (p, body, _u, user) => Mail.flag({ user, id: p[0], patch: body })],
+  ['POST', /^\/api\/mail\/(\d+)\/move$/, (p, body, _u, user) => Mail.move({ user, id: p[0], folder: need(body, 'folder') })],
+  ['POST', /^\/api\/mail\/(\d+)\/remove$/, (p, _b, _u, user) => Mail.remove({ user, id: p[0] })],
+
+  ['GET', /^\/api\/calls$/, (_p, _b, _u, user) => Calls.overview({ user })],
+  ['GET', /^\/api\/calls\/ice$/, (_p, _b, url, user) => Calls.iceServers({ host: url.searchParams.get('host'), who: user.username })],
+  ['POST', /^\/api\/calls$/, (_p, body, _u, user) => Calls.createRoom({ user, title: body.title, to: body.to || [], guests: Boolean(body.guests), kind: body.kind || null, video: body.video !== false })],
+  ['POST', /^\/api\/calls\/([a-z0-9]{10})\/invite$/, (p, body, _u, user) => Calls.invite({ user, room: p[0], to: need(body, 'to') })],
+  ['POST', /^\/api\/calls\/([a-z0-9]{10})\/link$/, (p, _b, _u, user) => Calls.guestLink({ user, room: p[0] })],
+  ['POST', /^\/api\/calls\/([a-z0-9]{10})\/end$/, (p, _b, _u, user) => Calls.endRoom({ user, room: p[0] })],
+
+  ['GET', /^\/api\/agenda$/, (_p, _b, url, user) => Agenda.range({ user, from: url.searchParams.get('from'), to: url.searchParams.get('to') })],
+  ['POST', /^\/api\/agenda$/, (_p, body, _u, user) => Agenda.create({ user, body })],
+  ['POST', /^\/api\/agenda\/(\d+)$/, (p, body, _u, user) => Agenda.edit({ user, id: p[0], body })],
+  ['POST', /^\/api\/agenda\/(\d+)\/cancel$/, (p, _b, _u, user) => Agenda.cancel({ user, id: p[0] })],
+  ['POST', /^\/api\/agenda\/(\d+)\/answer$/, (p, body, _u, user) => Agenda.reply({ user, id: p[0], answer: need(body, 'answer') })],
+
+  ['GET', /^\/api\/papers$/, (_p, _b, url, user) => Papers.list({ user, kind: url.searchParams.get('kind'), term: url.searchParams.get('q') || '', trashed: url.searchParams.get('bin') === '1' })],
+  ['POST', /^\/api\/papers$/, (_p, body, _u, user) => Papers.create({ user, kind: need(body, 'kind'), title: body.title, body: body.body ?? null })],
+  ['GET', /^\/api\/papers\/sources$/, (_p, _b, _u, user) => Papers.sources({ user })],
+  ['GET', /^\/api\/papers\/sources\/([a-z]+)$/, (p, _b, _u, user) => Papers.source({ user, id: p[0] })],
+  // The same files by short orders, which is how the deputy fills, draws and arranges.
+  ['POST', /^\/api\/papers\/make$/, (_p, body, _u, user) => Craft.make({ user, kind: need(body, 'kind'), title: body.title, spec: body.spec, lang: body.lang })],
+  ['POST', /^\/api\/papers\/(\d+)\/change$/, (p, body, _u, user) => Craft.change({ user, id: p[0], ops: need(body, 'ops') })],
+  ['GET', /^\/api\/papers\/(\d+)\/look$/, (p, _b, url, user) => Craft.look({ user, id: p[0], sheet: url.searchParams.get('sheet'), from: url.searchParams.get('from') })],
+  ['GET', /^\/api\/papers\/(\d+)\/analyse$/, (p, _b, url, user) => Craft.analyse({ user, id: p[0], sheet: url.searchParams.get('sheet'), lang: url.searchParams.get('lang') })],
+  ['GET', /^\/api\/papers\/sources\/([a-z]+)\/analyse$/, (p, _b, url, user) => Craft.analyse({ user, source: p[0], lang: url.searchParams.get('lang') })],
+  ['GET', /^\/api\/papers\/(\d+)$/, (p, _b, _u, user) => Papers.read({ user, id: p[0] })],
+  ['POST', /^\/api\/papers\/(\d+)$/, (p, body, _u, user) => Papers.save({ user, id: p[0], body: body.body, title: body.title, version: need(body, 'version') })],
+  ['GET', /^\/api\/papers\/(\d+)\/versions$/, (p, _b, _u, user) => Papers.versions({ user, id: p[0] })],
+  ['POST', /^\/api\/papers\/(\d+)\/restore$/, (p, body, _u, user) => Papers.restore({ user, id: p[0], versionId: need(body, 'versionId'), onlyIf: body.onlyIf })],
+  ['POST', /^\/api\/papers\/(\d+)\/share$/, (p, body, _u, user) => Papers.share({ user, id: p[0], username: need(body, 'username'), access: need(body, 'access') })],
+  ['POST', /^\/api\/papers\/(\d+)\/bin$/, (p, body, _u, user) => Papers.trash({ user, id: p[0], back: Boolean(body.back) })],
+  ['POST', /^\/api\/papers\/(\d+)\/destroy$/, (p, _b, _u, user) => Papers.destroy({ user, id: p[0] })],
+
+  ['GET', /^\/api\/play$/, (_p, _b, _u, user) => Play.overview({ user })],
+  ['POST', /^\/api\/play\/score$/, (_p, body, _u, user) => Play.score({ user, game: need(body, 'game'), points: body.points })],
+  ['POST', /^\/api\/play\/chess$/, (_p, body, _u, user) => Play.challenge({ user, to: need(body, 'to') })],
+  ['GET', /^\/api\/play\/chess\/(\d+)$/, (p, _b, _u, user) => Play.match({ user, id: p[0] })],
+  ['POST', /^\/api\/play\/chess\/(\d+)\/answer$/, (p, body, _u, user) => Play.answer({ user, id: p[0], yes: Boolean(body.yes) })],
+  ['POST', /^\/api\/play\/chess\/(\d+)\/move$/, (p, body, _u, user) => Play.move({ user, id: p[0], text: need(body, 'text') })],
+  ['POST', /^\/api\/play\/chess\/(\d+)\/resign$/, (p, _b, _u, user) => Play.resign({ user, id: p[0] })],
+
+  ['GET', /^\/api\/surf$/, (_p, _b, _u, user) => Surf.overview({ user })],
+  ['POST', /^\/api\/surf\/marks$/, (_p, body, _u, user) => (body.remove ? Surf.unmark({ user, id: body.remove }) : Surf.mark({ user, title: body.title, url: need(body, 'url') }))],
+  ['GET', /^\/api\/surf\/downloads\/([\w-]+)$/, (p, _b, _u, user) => { const f = Surf.download({ user, id: p[0] }); return { __raw: { contentType: 'application/octet-stream', filename: f.name, body: f.data } }; }],
+  ['POST', /^\/api\/surf\/downloads\/([\w-]+)\/remove$/, (p, _b, _u, user) => Surf.dropDownload({ user, id: p[0] })],
+  ['POST', /^\/api\/surf\/give$/, async (_p, body, _u, user) => Surf.give({ user, files: body.files })],
+  ['POST', /^\/api\/surf\/forget$/, async (_p, _b, _u, user) => Surf.forget({ user })],
+
   // --- The deputy: a colleague you talk to. Everything here is the speaker's own; there is no reading somebody else's. ---
   ['GET', /^\/api\/deputy$/, (_p, _b, _u, user) => Deputy.state({ user })],
   ['GET', /^\/api\/deputy\/since$/, (_p, _b, url, user) => Deputy.since({ user, after: url.searchParams.get('after') })],
   ['GET', /^\/api\/deputy\/log$/, (_p, _b, _u, user) => Deputy.log({ user })],
   ['GET', /^\/api\/deputy\/reports\/(\d+)$/, (p, _b, _u, user) => Deputy.getReport({ id: p[0], user })],
-  ['POST', /^\/api\/deputy\/say$/, async (_p, body, _u, user) => Deputy.say({ user, text: need(body, 'text'), spoken: Boolean(body.spoken), place: body.place || null, lang: body.lang || null })],
+  ['POST', /^\/api\/deputy\/say$/, async (_p, body, _u, user) => Deputy.say({ user, text: need(body, 'text'), spoken: Boolean(body.spoken), place: body.place || null, lang: body.lang || null, files: body.files || [], at: body.at || null })],
   ['POST', /^\/api\/deputy\/hear$/, async (_p, body) => Deputy.hear({ audio: need(body, 'audio'), lang: body.lang || 'ar' })],
   ['POST', /^\/api\/deputy\/actions\/(\d+)\/confirm$/, async (p, _b, _u, user) => Deputy.confirm({ user, id: p[0] })],
   ['POST', /^\/api\/deputy\/actions\/(\d+)\/cancel$/, (p, _b, _u, user) => Deputy.cancel({ user, id: Number(p[0]) })],
@@ -2624,17 +2702,17 @@ const routes = [
     await Promise.race([pass, new Promise((r) => setTimeout(r, 10_000))]);
     return LiveData.overview();
   }],
-  ['POST', /^\/api\/livedata\/company$/, (_p, body, _u, user) => LiveData.lookupCompany({ query: need(body, 'query'), lang: body.lang || 'en', actor: `human:${user.username}` })],
-  ['POST', /^\/api\/livedata\/vat$/, (_p, body, _u, user) => LiveData.checkVat({ number: need(body, 'number'), actor: `human:${user.username}` })],
-  ['POST', /^\/api\/livedata\/email$/, (_p, body, _u, user) => LiveData.checkEmail({ address: need(body, 'address'), actor: `human:${user.username}` })],
-  ['POST', /^\/api\/livedata\/scan$/, (_p, body, _u, user) => LiveData.scanDependencies({ target: body.target || 'alphacore', actor: `human:${user.username}` })],
+  ['POST', /^\/api\/livedata\/company$/, async (_p, body, _u, user) => LiveData.lookupCompany({ query: need(body, 'query'), lang: body.lang || 'en', actor: `human:${user.username}` })],
+  ['POST', /^\/api\/livedata\/vat$/, async (_p, body, _u, user) => LiveData.checkVat({ number: need(body, 'number'), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/livedata\/email$/, async (_p, body, _u, user) => LiveData.checkEmail({ address: need(body, 'address'), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/livedata\/scan$/, async (_p, body, _u, user) => LiveData.scanDependencies({ target: body.target || 'alphacore', actor: `human:${user.username}` })],
 
   // --- The horizon radar, the market atlas, the naming studio ---
   ['GET', /^\/api\/radar$/, () => Radar.overview()],
   ['GET', /^\/api\/radar\/(\d+)$/, (p) => Radar.topic(Number(p[0]))],
   ['POST', /^\/api\/radar$/, (_p, body, _u, user) => Radar.addTopic({ query: need(body, 'query'), wikiTitle: body.wikiTitle || null, lang: body.lang || 'en', note: body.note || null, actor: `human:${user.username}` })],
   ['POST', /^\/api\/radar\/(\d+)$/, (p, body, _u, user) => Radar.updateTopic({ id: Number(p[0]), wikiTitle: body.wikiTitle ?? null, note: body.note, actor: `human:${user.username}` })],
-  ['POST', /^\/api\/radar\/(\d+)\/read$/, (p, _b, _u, user) => Radar.readNow({ id: Number(p[0]), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/radar\/(\d+)\/read$/, async (p, _b, _u, user) => Radar.readNow({ id: Number(p[0]), actor: `human:${user.username}` })],
   ['POST', /^\/api\/radar\/(\d+)\/archive$/, (p, _b, _u, user) => Radar.archiveTopic({ id: Number(p[0]), actor: `human:${user.username}` })],
   ['GET', /^\/api\/atlas$/, () => Atlas.overview()],
   ['GET', /^\/api\/atlas\/score$/, (_p, _b, url) => Atlas.score({ region: url.searchParams.get('region') || 'mena', codes: url.searchParams.get('codes'), weights: Object.fromEntries([...url.searchParams].filter(([k]) => k.startsWith('w_')).map(([k, v]) => [k.slice(2), v])) })],
@@ -2643,7 +2721,7 @@ const routes = [
   ['POST', /^\/api\/atlas\/shortlist\/([A-Za-z]{2})\/remove$/, (p, _b, _u, user) => Atlas.unlist({ code: p[0], actor: `human:${user.username}` })],
   ['GET', /^\/api\/naming$/, () => Naming.overview()],
   ['GET', /^\/api\/naming\/variations$/, (_p, _b, url) => ({ variations: Naming.variations(url.searchParams.get('name') || '') })],
-  ['POST', /^\/api\/naming$/, (_p, body, _u, user) => Naming.check({ name: need(body, 'name'), actor: `human:${user.username}` })],
+  ['POST', /^\/api\/naming$/, async (_p, body, _u, user) => Naming.check({ name: need(body, 'name'), actor: `human:${user.username}` })],
   ['POST', /^\/api\/naming\/(\d+)$/, (p, body, _u, user) => Naming.mark({ id: Number(p[0]), starred: body.starred ?? null, verdict: body.verdict ?? null, note: body.note ?? null, actor: `human:${user.username}` })],
   ['POST', /^\/api\/naming\/(\d+)\/remove$/, (p, _b, _u, user) => Naming.remove({ id: Number(p[0]), actor: `human:${user.username}` })],
 
@@ -2769,7 +2847,7 @@ const routes = [
   ['POST', /^\/api\/sim\/start$/, (_p, _b, _u, user) => setOfficesOn(true, `human:${user.username}`)],
   ['POST', /^\/api\/sim\/stop$/, (_p, _b, _u, user) => setOfficesOn(false, `human:${user.username}`)],
   ['POST', /^\/api\/sim\/seed$/, (_p, _b, _u, user) => officesSeed({ actor: `human:${user.username}` })],
-  ['POST', /^\/api\/sim\/play$/, (_p, body, _u, user) => officesPlay({ roomId: body?.roomId || null, actor: `human:${user.username}` })],
+  ['POST', /^\/api\/sim\/play$/, async (_p, body, _u, user) => officesPlay({ roomId: body?.roomId || null, actor: `human:${user.username}` })],
   ['GET', /^\/api\/sim\/room\/([a-z0-9-]+)$/, (p) => ({ room: p[0], feed: officesRoomFeed(p[0]) })],
   ['GET', /^\/api\/sim\/encounter\/(\d+)$/, (p) => officesLines(Number(p[0]))],
 
@@ -2907,6 +2985,10 @@ function permFor(m, path) {
   // Insider risk is not under *.view: alerts about colleagues are the security team's to read.
   if (path.startsWith('/api/insider')) return m === 'GET' ? 'insider.watch' : 'insider.manage';
   if (path.startsWith('/api/selfimprove')) return m === 'GET' ? 'selfimprove.view' : 'selfimprove.manage';
+  // A person's own desk. Turning on the lines to the outside is somebody else's decision.
+  if (path === '/api/desk/settings' || path === '/api/desk/outside') return 'desk.manage';
+  if (path.startsWith('/api/surf')) return 'surf.use';
+  if (/^\/api\/(desk|mail|calls|agenda|papers|play)(\/|$)/.test(path)) return m === 'GET' ? 'desk.view' : 'desk.use';
   // Talking to the deputy is one power; what it then does is checked again, act by act, as the speaker.
   if (path.startsWith('/api/deputy')) return m === 'GET' ? 'deputy.view' : 'deputy.use';
   // How much the company does by itself is the owner's to say, as each of the switches behind the dial already is.
@@ -3233,7 +3315,7 @@ function perform(method, handler, params, body, url, user) {
 
 /** Every operation the platform has, for the deputy: the same table the server dispatches on. */
 export const operations = () => routes.map(([method, pattern, handler]) => ({ method, pattern, handler }));
-export { permFor };
+export { permFor, routes };
 
 /**
  * An operation called from inside the process, as a person.
@@ -3264,6 +3346,9 @@ export async function invoke({ method, path, body = {}, user }) {
 }
 Deputy.wire({ invoke, operations, permFor });
 
+/** A header holds Latin letters only; a file called «عقد.pdf» keeps its name in the second form. */
+const disposition = (name) => { const s = String(name); return `attachment; filename="${s.replace(/[^\x20-\x7e]|["\\]/g, '_')}"${/^[\x20-\x7e]*$/.test(s) ? '' : `; filename*=UTF-8''${encodeURIComponent(s)}`}`; };
+
 const SHARED_TTL = { '/api/stats': 5000, '/api/map': 10_000 };
 const sharedCache = new Map();
 
@@ -3272,6 +3357,12 @@ export async function handleApi(req, res, url, body, user) {
   if (perm && !hasPerm(user, perm)) {
     res.writeHead(403, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: `permission required: ${perm}` }));
+    return true;
+  }
+  // A desk belongs to a person. Software holding a key has none, however wide its scopes.
+  if (user.isKey && /^\/api\/(desk|mail|calls|agenda|papers|play|surf)(\/|$)/.test(url.pathname)) {
+    res.writeHead(403, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'a desk belongs to a person, and an API key is not one' }));
     return true;
   }
   // Identity is never client-supplied: the session decides who acted.
@@ -3315,7 +3406,7 @@ export async function handleApi(req, res, url, body, user) {
       if (result?.__raw) {
         res.writeHead(200, {
           'content-type': result.__raw.contentType,
-          'content-disposition': `attachment; filename="${result.__raw.filename}"`,
+          'content-disposition': disposition(result.__raw.filename),
         });
         res.end(result.__raw.body);
         return true;

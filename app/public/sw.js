@@ -10,7 +10,7 @@
 //
 // Nothing under /api is cached, ever. A stale run count or a cached approval
 // queue is worse than an error message — it looks like the truth.
-const VERSION = 'alphacore-v20';
+const VERSION = 'alphacore-v21';
 
 // Enough to paint the shell and reach the login screen offline.
 //
@@ -46,6 +46,14 @@ const SHELL = [
   '/services/voice.js',
   '/services/pcm-worklet.js',
   '/deputy.css',
+  '/os.css',
+  '/i18n-desk.js',
+  '/os/bus.js',
+  '/os/lock.js',
+  '/os/kit.js',
+  '/os/apps.js',
+  '/os/desk.js',
+  '/os/call.js',
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
@@ -101,7 +109,7 @@ self.addEventListener('fetch', (e) => {
   // Live data, the websocket handshake, and the liveness probe all go straight
   // to the network. If they fail, they should fail visibly.
   // A project preview is somebody else's app, served live: never cached here.
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/preview/') || url.pathname === '/live' || url.pathname === '/mcp') return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/preview/') || url.pathname === '/live' || url.pathname.startsWith('/join-api/') || url.pathname === '/mcp') return;
 
   e.respondWith((async () => {
     try {

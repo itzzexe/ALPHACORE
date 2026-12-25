@@ -18,12 +18,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const s of ['', '-wal', '-shm']) {
   try { fs.rmSync(path.join(root, 'data', `test-rotation.db${s}`)); } catch { /* first run */ }
 }
-// A rotation test that shares the live key file would rewrite the real one.
-const KEY = path.join(root, 'data', 'master.key');
+// A key file of its own: rotating the live one would rewrite the real key, and
+// pull it out from under every test file running beside this one.
+const KEYS = path.join(root, 'data', 'test-rotation-keys');
+fs.rmSync(KEYS, { recursive: true, force: true }); fs.mkdirSync(KEYS, { recursive: true });
+const KEY = path.join(KEYS, 'master.key');
+process.env.ALPHACORE_KEY_FILE = KEY;
 const BACKUP = `${KEY}.testbackup`;
 if (fs.existsSync(KEY)) fs.copyFileSync(KEY, BACKUP);
-for (const f of fs.readdirSync(path.join(root, 'data')).filter((f) => f.startsWith('master.key.retired-'))) {
-  fs.rmSync(path.join(root, 'data', f));
+for (const f of fs.readdirSync(KEYS).filter((f) => f.startsWith('master.key.retired-'))) {
+  fs.rmSync(path.join(KEYS, f));
 }
 
 const vault = await import('../src/vault.js');
@@ -34,8 +38,8 @@ const { q, one, exec } = await import('../src/db.js');
 test.after(() => {
   // Put the real key back, whatever these tests did to it.
   if (fs.existsSync(BACKUP)) { fs.copyFileSync(BACKUP, KEY); fs.rmSync(BACKUP); }
-  for (const f of fs.readdirSync(path.join(root, 'data')).filter((f) => f.startsWith('master.key.retired-'))) {
-    fs.rmSync(path.join(root, 'data', f));
+  for (const f of fs.readdirSync(KEYS).filter((f) => f.startsWith('master.key.retired-'))) {
+    fs.rmSync(path.join(KEYS, f));
   }
 });
 
@@ -125,7 +129,7 @@ test('a real rotation moves everything, and the old key stops working', () => {
 });
 
 test('the retired key is kept, because a backup from an hour ago needs it', () => {
-  const retired = fs.readdirSync(path.join(root, 'data')).filter((f) => f.startsWith('master.key.retired-'));
+  const retired = fs.readdirSync(KEYS).filter((f) => f.startsWith('master.key.retired-'));
   assert.equal(retired.length, 1, 'deleting it makes every earlier backup unreadable');
   const health = vault.keyHealth();
   assert.equal(health.retiredKeys.length, 1);

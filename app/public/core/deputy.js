@@ -9,11 +9,15 @@ import { $, esc, toast } from './dom.js';
 import { api } from '../services/api.js';
 import { currentUser, hasPermC } from '../state/session.js';
 import { earFor, listen, speak, hush, voiceFor } from '../services/voice.js';
+import { root, openApp } from '/os/bus.js';
 import { t, lang } from '/i18n.js';
 
 const S = { ready: false, messages: [], actions: new Map(), waiting: [], turn: null, unseen: 0, profile: {}, hearing: {}, brain: {}, open: false, mode: 'idle', partial: '', hands: false, busy: false };
 const views = new Set();
 let ear = null; let hearingNow = null; let pollTimer = 0; let spokenUpTo = 0; let voiceTurn = false;
+
+// What each file looks like, kept by id: the conversation is drawn again on every poll.
+const faces = new Map(); const working = new Set();
 
 export const deputyState = () => S;
 export const orbSvg = () => `<svg class="dp-orb-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
@@ -56,9 +60,32 @@ function actCard(id) {
     ${a.state === 'failed' && a.result ? `<p class="dp-why" dir="auto">${esc(a.result)}</p>` : ''}
     <details><summary>${esc(t('Exactly what'))}${RISK_TEXT[a.risk] ? ` · ${esc(t(RISK_TEXT[a.risk]))}` : ''}</summary>
       <div class="mono dp-call">${esc(a.method)} ${esc(a.path)}</div>
-      ${fields.length ? `<dl class="dp-fields">${fields.map(([k, v]) => `<dt class="mono">${esc(k)}</dt><dd dir="auto">${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('')}</dl>` : ''}</details>
+      ${fields.length ? `<dl class="dp-fields">${fields.map(([k, v]) => `<dt class="mono">${esc(k)}</dt><dd dir="auto">${esc(String(typeof v === 'object' ? JSON.stringify(v) : v).slice(0, 700))}</dd>`).join('')}</dl>` : ''}</details>
     ${a.state === 'waiting' ? `<div class="dp-yesno"><button type="button" class="btn btn-human" data-yes="${a.id}">${esc(t('Yes, do it'))}</button><button type="button" class="btn" data-no="${a.id}">${esc(t('No'))}</button></div>` : ''}
     ${a.undoable ? `<button type="button" class="btn btn-sm btn-ghost" data-undo="${a.id}">${esc(t('Take it back'))}</button>` : ''}</div>`;
+}
+const KIND = { doc: ['writer', 'Document', 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5'], sheet: ['sheets', 'Sheet', 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14'], deck: ['slides', 'Presentation', 'M3 5h18v11H3zM12 16v4M8 20h8'], vector: ['draw', 'Design', 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3'], image: ['photo', 'Picture', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01'], dash: ['bi', 'Dashboard', 'M4 20V10M10 20V4M16 20v-7M21 20H3'] };
+const sign = (kind) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${KIND[kind][2]}"/></svg>`;
+/** A file the deputy made, changed or read: what it looks like, and the way into it. */
+function fileCard(f) {
+  if (!KIND[f.kind]) return '';
+  const to = `${KIND[f.kind][0]}?id=${Number(f.id)}`; const src = faces.get(f.id); const busy = working.has(f.id);
+  if (src === undefined && ['image', 'vector'].includes(f.kind) && !busy) look(f.id);
+  return `<div class="dp-file"><a class="dp-face" href="#/${to}" data-file="${to}" tabindex="-1" aria-hidden="true" title="${esc(f.title)}">${src ? `<img src="${esc(src)}" alt="">` : sign(f.kind)}</a>
+    <div><a href="#/${to}" data-file="${to}" dir="auto">${esc(f.title)}</a><small>${esc(t(busy ? 'Working on the picture…' : KIND[f.kind][1]))}</small></div>
+    <a class="dp-hbtn" href="#/${to}&save=1" data-file="${to}&save=1" title="${esc(t('Download'))}" aria-label="${esc(t('Download'))}: ${esc(f.title)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a></div>`;
+}
+async function look(id) {
+  faces.set(id, null);
+  try { const s = await (await import('/os/retouch.js')).preview(id); if (s) { faces.set(id, s); paint(); } } catch { /* the sign of its kind stands for it */ }
+}
+/** The server writes what should be done to a picture; the pixels are worked on here, once, when the answer arrives. */
+async function finishPictures(files) {
+  for (const f of files) {
+    if (f.todo) { working.add(f.id); paint(); try { for (const n of (await (await import('/os/retouch.js')).finish(f.id)).notes || []) toast(t(n)); } catch (e) { toast(t(e.message), true); } working.delete(f.id); }
+    faces.delete(f.id);
+  }
+  paint();
 }
 function cards(d) {
   if (!d) return '';
@@ -68,20 +95,21 @@ function cards(d) {
   if (d.findings?.length) out.push(`<ul class="dp-finds">${d.findings.map((f) => `<li class="${esc(f.level)}"><a href="${esc(f.href)}"><b>${esc(t(f.title))}</b><span dir="auto">${esc(f.what)}</span></a></li>`).join('')}</ul>`);
   if (d.rows?.length) out.push(`<ul class="dp-rows">${d.rows.map((r) => `<li>${r.href ? `<a href="${esc(r.href)}" dir="auto">${esc(r.name)}</a>` : `<b dir="auto">${esc(r.name)}</b>`}<span dir="auto">${esc(r.note)}</span><em class="${tone(r.tone)}">${esc(t(r.side))}</em></li>`).join('')}</ul>`);
   if (d.report) out.push(`<div class="dp-report"><div><b>${esc(t(d.report.title))}</b><div class="dp-facts">${d.report.facts.map((f) => `<a href="${esc(f.href)}"><b class="${tone(f.tone)} ltr">${esc(f.value)}</b><span>${esc(t(f.label))}</span></a>`).join('')}</div></div><a class="btn btn-primary btn-sm" href="#/deputy?report=${d.report.id}">${esc(t('Read the report'))}</a></div>`);
+  if (d.files?.length) out.push(`<div class="dp-files">${d.files.map(fileCard).join('')}</div>`);
   if (d.acts?.length) out.push([...new Set(d.acts)].map(actCard).join(''));
   if (d.suggest?.length) out.push(`<div class="dp-chips">${d.suggest.map((s) => `<button type="button" data-say="${esc(s)}" dir="auto">${esc(s)}</button>`).join('')}</div>`);
   if (d.href && !d.open) out.push(go(d.href, 'Open the page'));
   if (d.outside) out.push(`<p class="dp-note">${esc(t('I read something written outside the company for this, so I asked before acting on it.'))}</p>`);
   return out.join('');
 }
-const STARTERS = { ar: ['شنو الوضع؟', 'منو متأخر؟', 'افحص النظام', 'سوّي تقرير عن الشركة'], en: ['What is the situation?', 'Who is late?', 'Check the system', 'Make a company report'] };
+const STARTERS = { ar: ['شنو الوضع؟', 'منو متأخر؟', 'سوّي جدول بالأعمدة: الاسم، الراتب، القسم', 'صمّم بوستر: افتتاح الفرع الجديد، بغداد', 'سوّي تقرير عن الشركة'], en: ['What is the situation?', 'Who is late?', 'Make a table with columns: Name, Salary, Unit', 'Design a poster: New branch opening, Baghdad', 'Make a company report'] };
 function logHtml() {
   if (!S.messages.length) {
     return `<div class="dp-first"><div class="dp-orb big" data-mode="idle">${orbSvg()}</div><h3 dir="auto">${esc(lang === 'ar' ? `أنا ${nameOf()}، نائبك.` : `I am ${nameOf()}, your deputy.`)}</h3>
-      <p>${esc(t('Tell me what you want, in writing or aloud. I look things up, hand out work, chase it, write reports and run the console for you.'))}</p>
+      <p>${esc(t('Tell me what you want, in writing or aloud. I look things up, hand out work, chase it, and make and change files for you: sheets, documents, slides, designs, pictures. Attach a file to work on it.'))}</p>
       <div class="dp-chips">${STARTERS[uiLang()].map((s) => `<button type="button" data-say="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
   }
-  return S.messages.map((m) => `<div class="dp-msg ${m.who}">${m.body.split('\n').map((l) => `<p dir="auto">${esc(l)}</p>`).join('')}${m.who === 'deputy' ? cards(m.data) : ''}</div>`).join('')
+  return S.messages.map((m) => `<div class="dp-msg ${m.who}">${m.body.split('\n').map((l) => `<p dir="auto">${esc(l)}</p>`).join('')}${m.who === 'deputy' ? cards(m.data) : m.data?.files?.length ? `<div class="dp-sent">${m.data.files.filter((f) => KIND[f.kind]).map((f) => `<span dir="auto">${sign(f.kind)}${esc(f.title)}</span>`).join('')}</div>` : ''}</div>`).join('')
     + (S.turn?.state === 'thinking' ? `<div class="dp-msg deputy dp-thinking"><i></i><i></i><i></i></div>` : '');
 }
 
@@ -104,7 +132,7 @@ function paint() {
   paintOrbs();
 }
 
-function take(d, { fresh = false } = {}) {
+function take(d, { fresh = false, first = false } = {}) {
   const have = new Map(S.messages.map((m) => [m.id, m]));
   const news = d.messages.filter((m) => !have.has(m.id));
   for (const m of news) have.set(m.id, m);
@@ -113,8 +141,10 @@ function take(d, { fresh = false } = {}) {
   S.waiting = d.waiting || []; S.turn = d.turn; S.unseen = d.unseen ?? S.unseen;
   // Read the moment it is drawn in front of somebody, so it is never counted at them.
   if (S.unseen && !document.hidden && [...views].some((v) => v.isConnected)) { S.unseen = 0; api('/api/deputy/seen', { method: 'POST', body: {} }).catch(() => {}); }
+  if (!first) { const files = news.filter((m) => m.who === 'deputy').flatMap((m) => m.data?.files || []); if (files.length) finishPictures(files); }
   if (fresh) {
-    for (const m of news) if (m.who === 'deputy' && m.data?.open) location.hash = m.data.open.slice(1);
+    // On the desktop a page is a window; anywhere else it is where the console goes.
+    for (const m of news) if (m.who === 'deputy' && m.data?.open) openApp(m.data.open.replace(/^#\//, ''));
     const say = news.filter((m) => m.who === 'deputy' && m.id > spokenUpTo).at(-1);
     if (say && voiceTurn) { spokenUpTo = say.id; aloud(say.body); }
   }
@@ -134,19 +164,25 @@ function schedule() {
   clearTimeout(pollTimer);
   pollTimer = setTimeout(async () => { await pull(); schedule(); }, S.turn?.state === 'thinking' ? 900 : 20_000);
 }
-export async function sayTo(text, { spoken = false } = {}) {
+/** The file they are looking at, on the page or in the front window of the desktop: "sort it" means that one. */
+const inFront = () => Number(/^(?:writer|sheets|slides|photo|draw|bi)\?(?:.*&)?id=(\d+)/.exec(root.deskFront?.() || location.hash.replace(/^#\/?/, ''))?.[1]) || null;
+export async function sayTo(text, { spoken = false, files = [] } = {}) {
   const words = String(text || '').trim();
-  if (!words || S.busy) return;
+  if (!words || S.busy) return false;
   S.busy = true; voiceTurn = spoken;
   if (!spoken) hush();
   mode('thinking');
+  let sent = false;
   try {
-    const d = await api('/api/deputy/say', { method: 'POST', body: { text: words, spoken, place: location.hash.replace(/^#\/?/, '').split('?')[0] || 'home', lang: uiLang() } });
-    S.busy = false;
+    // What is still being typed in an open file is saved first, or the change would be made to yesterday's copy.
+    await Promise.all([window.deskFlush?.(), root.deskFlushAll?.()]);
+    const d = await api('/api/deputy/say', { method: 'POST', body: { text: words, spoken, files, at: inFront(), place: location.hash.replace(/^#\/?/, '').split('?')[0] || 'home', lang: uiLang() } });
+    S.busy = false; sent = true;
     if (S.mode === 'thinking') mode('idle');
     take(d, { fresh: true });
   } catch (e) { S.busy = false; mode('idle'); toast(e.message, true); }
   schedule();
+  return sent;
 }
 async function settle(path) {
   try { take(await api(path, { method: 'POST', body: {} })); await pull(); } catch (e) { toast(e.message, true); await pull(); }
@@ -211,8 +247,9 @@ export function mountTalk(host) {
   const id = `dp-in-${Math.random().toString(36).slice(2, 7)}`;
   host.innerHTML = `<div class="dp-log" role="log" aria-live="polite" aria-label="${esc(t('Conversation'))}" tabindex="0"></div>
     <div class="dp-consent" hidden></div><p class="dp-partial" dir="auto" hidden></p>
-    <form class="dp-form"><label class="sr-only" for="${id}">${esc(t('Tell your deputy'))}</label>
-      <textarea id="${id}" rows="1" maxlength="4000" dir="auto" placeholder="${esc(t('Tell me what you need…'))}"></textarea>
+    <ul class="dp-bag" hidden></ul>
+    <form class="dp-form"><button type="button" class="dp-clip" data-dp-clip aria-label="${esc(t('Attach files'))}" title="${esc(t('Attach files'))}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.8 17a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></svg></button><label class="sr-only" for="${id}">${esc(t('Tell your deputy'))}</label>
+      <textarea id="${id}" rows="1" maxlength="20000" dir="auto" placeholder="${esc(t('Tell me what you need…'))}"></textarea>
       <button type="button" class="dp-mic" data-dp-mic aria-pressed="false" aria-label="${esc(t('Speak'))}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
       <button type="submit" class="dp-send" aria-label="${esc(t('Send'))}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
     <label class="dp-hands"><input type="checkbox" data-dp-hands> ${esc(t('Hands-free: keep listening after each answer'))}</label>`;
@@ -226,10 +263,31 @@ export function mountTalk(host) {
   box.addEventListener('input', () => { grow(); side(); });
   // Enter sends, as in every chat; an input method choosing a word is not Enter.
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
-  form.addEventListener('submit', (e) => { e.preventDefault(); const w = box.value; if (!w.trim() || S.busy) return; box.value = ''; grow(); side(); sayTo(w); });
+  const bag = []; const shelf = host.querySelector('.dp-bag');
+  const showBag = () => { shelf.hidden = !bag.length; shelf.innerHTML = bag.map((b, i) => `<li>${b.paper ? sign(b.paper.kind) : '<i class="dp-wait"></i>'}<span dir="auto">${esc(b.name)}</span><button type="button" data-out="${i}" aria-label="${esc(t('Leave it out'))}: ${esc(b.name)}">×</button></li>`).join(''); box.placeholder = t(bag.length ? 'What should I do with it?' : 'Tell me what you need…'); };
+  /** An attached file becomes one of their own files first, so everything that can be done to a file can be done to it. */
+  const attach = async (list) => {
+    const { takeIn } = await import('/os/papers.js');
+    await Promise.all([...list].slice(0, 12 - bag.length).map(async (file) => { const b = { name: file.name, paper: null }; bag.push(b); showBag(); try { b.paper = await takeIn(file); } catch (e) { bag.splice(bag.indexOf(b), 1); toast(`${file.name}: ${t(e.message)}`, true); } showBag(); })); box.focus({ preventScroll: true });
+  };
+  host.querySelector('[data-dp-clip]').addEventListener('click', async () => { const [{ pickFiles }, { accepts }] = await Promise.all([import('/os/kit.js'), import('/os/papers.js')]); attach(await pickFiles(accepts, true)); });
+  shelf.addEventListener('click', (e) => { const i = e.target.closest('[data-out]')?.dataset.out; if (i != null) { bag.splice(Number(i), 1); showBag(); } });
+  const carries = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  host.addEventListener('dragover', (e) => { if (carries(e)) { e.preventDefault(); host.classList.add('dp-drop'); } });
+  host.addEventListener('dragleave', (e) => { if (!host.contains(e.relatedTarget)) host.classList.remove('dp-drop'); });
+  host.addEventListener('drop', (e) => { if (!carries(e)) return; e.preventDefault(); e.stopPropagation(); host.classList.remove('dp-drop'); attach(e.dataTransfer.files); });
+  box.addEventListener('paste', (e) => { if (e.clipboardData?.files.length && !e.clipboardData.getData('text')) { e.preventDefault(); attach(e.clipboardData.files); } });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); const w = box.value; if (!w.trim() || S.busy) return; if (bag.some((b) => !b.paper)) { toast(t('One moment — a file is still being read')); return; }
+    const files = bag.splice(0); showBag(); box.value = ''; grow(); side();
+    // Not sent is not lost: the words and the files go back where they were.
+    if (!await sayTo(w, { files: files.map((b) => b.paper.id) }) && !box.value) { box.value = w; bag.push(...files); showBag(); grow(); side(); }
+  });
   host.querySelector('[data-dp-mic]').addEventListener('click', () => talk());
   host.querySelector('[data-dp-hands]').addEventListener('change', (e) => { S.hands = e.target.checked; if (S.hands) talk(); else silence(); });
   host.addEventListener('click', (e) => {
+    const f = e.target.closest('[data-file]');
+    if (f && root.deskOpen && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openApp(f.dataset.file); return; }
     const b = e.target.closest('[data-yes],[data-no],[data-undo],[data-say]');
     if (!b) return;
     b.disabled = true;
@@ -276,7 +334,7 @@ export function closeDeputy() {
   paintOrbs();
 }
 export function setProfileLocal(p) { S.profile = p; paint(); }
-export function resetTalk(d) { S.messages = []; S.actions.clear(); take(d); }
+export function resetTalk(d) { S.messages = []; S.actions.clear(); take(d, { first: true }); }
 
 /** Called at sign-in, and again when the language changes. */
 export async function startDeputy() {
@@ -287,7 +345,7 @@ export async function startDeputy() {
   // It speaks first some mornings, so it has to know in which language.
   if (!d.profile.lang) api('/api/deputy/profile', { method: 'POST', body: { lang: uiLang() } }).catch(() => {});
   spokenUpTo = d.messages.at(-1)?.id || 0;
-  take(d);
+  take(d, { first: true });
   schedule();
   if ($('#dp-fab')) return;
   const b = document.createElement('button');

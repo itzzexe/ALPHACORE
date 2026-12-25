@@ -31,7 +31,7 @@ function pick(system, prompt) {
   // so mock can restate them faithfully — it just cannot add judgement.
   if (task.includes('[MKT-BRIEF]')) {
     let sig = [];
-    try { sig = JSON.parse(((prompt || '').match(/SIGNALS_JSON: (\[[\s\S]*?\])\n/) || [])[1] || '[]'); } catch { sig = []; }
+    try { sig = JSON.parse((task.match(/SIGNALS_JSON: (\[[\s\S]*?\])\n/) || [])[1] || '[]'); } catch { sig = []; }
     const stance = (l) => (/buy/.test(l) ? 'bullish' : /sell/.test(l) ? 'bearish' : 'neutral');
     return {
       summary: `[mock] ${sig.length} symbols scored by the deterministic model. No analyst model is connected, so this restates the numbers without judgement — connect the local model or a provider key for a written view.`,
@@ -159,6 +159,7 @@ function pick(system, prompt) {
   // Dispatching work to people. Mock spreads one placeholder assignment to each
   // of the first three people listed, so the plan → dispatch → nudge path is
   // demoable — and says on every line that a model did not choose it.
+  if (task.includes('[WRITE:')) return '[mock] No model is connected, so nobody has written anything. Your own text is untouched.';
   if (s.includes('[DEPUTY]')) return { say: '[mock] No model is connected, so there is nobody here to think. Direct commands still work.', done: true };
   if (s.includes('[CREW-PLAN]')) {
     const goal = ((prompt || '').match(/Goal: ([^\n]+)/) || [])[1] || 'the goal';
@@ -346,7 +347,7 @@ export async function call({ system, prompt }) {
       for (const f of m[1].split(',').map((s) => s.trim()).filter((s) => /^[A-Za-z_]\w*$/.test(s))) if (!(f in obj)) obj[f] = f === 'confidence' ? 0.6 : `[mock] ${f}`;
     }
   }
-  const text = JSON.stringify(obj, null, 2);
+  const text = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
   // Simulate plausible token counts so dashboards have something to show.
   const tokensIn = Math.ceil(((system || '').length + prompt.length) / 4);
   const tokensOut = Math.ceil(text.length / 4);

@@ -27,14 +27,20 @@ const TIMEOUT_MS = 15_000;
 const MAX_BYTES = 900_000;
 const BAD_HOSTS = /^(localhost|.*\.local|.*\.internal|metadata\.google\.internal)$/i;
 
-function isPrivateIp(ip) {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31)
-      || (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224;
-  }
-  const v = ip.toLowerCase();
-  return v === '::1' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe80') || v === '::';
+// Everything that is not the public internet. Written as ranges rather than as
+// string prefixes: "::ffff:127.0.0.1" is this machine too, and no prefix said so.
+const PRIVATE = new net.BlockList();
+for (const [ip, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]]) PRIVATE.addSubnet(ip, bits, 'ipv4');
+for (const [ip, bits] of [['::', 127], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8]]) PRIVATE.addSubnet(ip, bits, 'ipv6');
+
+export function isPrivateIp(ip) {
+  const v = String(ip).split('%')[0].replace(/^\[|\]$/g, '');
+  if (net.isIPv4(v)) return PRIVATE.check(v, 'ipv4');
+  if (!net.isIPv6(v)) return true;
+  // The old "IPv4 inside IPv6" spelling reads as an ordinary address.
+  const mapped = new URL(`http://[${v}]`).hostname.match(/^\[::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/);
+  if (mapped) { const n = [parseInt(mapped[1], 16), parseInt(mapped[2], 16)]; return PRIVATE.check(`${n[0] >> 8}.${n[0] & 255}.${n[1] >> 8}.${n[1] & 255}`, 'ipv4'); }
+  return PRIVATE.check(v, 'ipv6');
 }
 
 export async function assertPublicUrl(raw) {
@@ -42,7 +48,7 @@ export async function assertPublicUrl(raw) {
   if (!['http:', 'https:'].includes(url.protocol)) throw new Error('only http and https are allowed');
   if (url.port && !['80', '443', ''].includes(url.port)) throw new Error('that port is not allowed');
   if (BAD_HOSTS.test(url.hostname)) throw new Error('that host is not allowed');
-  if (net.isIP(url.hostname)) {
+  if (net.isIP(url.hostname.replace(/^\[|\]$/g, ''))) {
     if (isPrivateIp(url.hostname)) throw new Error('private addresses are blocked');
     return url;
   }

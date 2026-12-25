@@ -295,13 +295,36 @@ app/src/
                     entry `via: deputy#<action>`. The router is called directly, not as a run: a private
                     conversation must not appear in the run queue
   deputy/           lexicon.js the patterns · risk.js everyday, weighty, grave, hands · catalogue.js the operations a
-                    model may search · reports.js figures read from the record
+                    model may search · reports.js figures read from the record · craftwords.js sentences about files ·
+                    crafts.js which file is meant, what to do to it, and the guide a model is given
+  craft.js          make, change, look, analyse: a file built from a list of named orders, all of them or none. A design is
+                    laid out from a brief and never accepts markup. craft/ has grid.js (sheets), pages.js (documents,
+                    slides), drawing.js, figures.js (dashboards), pictures.js. A picture is only *queued* here: the
+                    server has no canvas, so public/os/retouch.js does the work in the console and saves the result
   control.js        CHECKS, the five-minute sweep, the ladder (found → told → task), accept() with an end date, the dial
   institution.js    preview() and apply() over institution/kits.js; apply is idempotent and writes drafts, not rules
+  ws.js, live.js    the WebSocket protocol by hand, and who is on the line: presence, chat, ringing, call signalling,
+                    the browser's pictures. A guest's line hears its own room and nothing else
+  chat.js           rooms and private conversations. `kind = 'dm'` is the two people's: every query filters on them,
+                    and nothing of it is broadcast, audited or shown to the owner
+  mail.js           one mailbox per person. Colleagues: a row. Outside: connectors/mailbox.js, over mail/wire.js (SMTP
+                    and IMAP by hand) and mail/mime.js. Bodies sealed; HTML shown in a frame that runs and fetches nothing
+  calls.js          rooms, the lobby, ringing. Sound and picture go browser to browser; the server passes introductions.
+                    stun.js answers "what address do you see me at", so no large company learns who called whom
+  surf.js           a Chrome per person on the server (surf/chrome.js); its only way out is surf/proxy.js, which refuses
+                    private addresses after resolving the name. Pictures go down the live line, input comes back
+  papers.js         every file a person makes, sealed; 30 versions, shares, a bin; TABLES is what a dashboard may read
+  agenda.js, play.js, desk.js, notices.js   the calendar, the games, the desktop's preferences, the notices
   uploads.js        files people hand the company, checked by their first bytes, fingerprinted
   …                 and one module per department: transformation, studio-production, opscenter,
                     strategy, insurance, aml among the newest
 app/public/         the console: vanilla JS, no build step, no external requests
+app/public/os/      the desktop (desk.js) and its programs, each loaded when first opened; kit.js is what they share.
+                    A department in a window is the console itself in a frame (`?frame=1`), so it needs no second version
+app/public/lib/     what the programs reckon with, free of the page and tested in Node: office.js (docx, xlsx, pptx over
+                    zip.js and xml.js), formula.js, pivot.js, insight.js (the analysis), collage.js, charts.js, path.js,
+                    pixels.js, chess.js, clean.js
+app/public/join.*   the page a guest sees: one call, nothing else of the console
 app/test/           207 tests across eighteen files
 app/scripts/        the generators and the verifiers
 app/config/         agents, providers, rituals

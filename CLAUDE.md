@@ -75,8 +75,14 @@ app/src/equity.js        the cap table: eq_ledger rows (a correction is a negati
                          modelRound / exitWaterfall are arithmetic; issuing is `equity.issue`, human-only
 app/src/deputy.js        the deputy (chat and voice): deputy/lexicon.js patterns, risk.js weights, catalogue.js, reports.js; acts only
                          through `invoke` in api.js, as the speaker; UI in public/core/deputy.js + services/voice.js
+app/src/craft.js         files by order (make/change/look/analyse), craft/ one file per kind; deputy/craftwords.js the sentences,
+                         deputy/crafts.js the acts; pictures are queued and worked in the browser by public/os/retouch.js
 app/src/control.js       the control room: CHECKS, the ladder, the automation dial; institution.js + institution/kits.js the
                          ready structures; the three pages are public/departments/deputy.js, styles deputy.css, i18n-deputy.js
+app/src/desk.js           the desktop's reads; beside it mail.js (+ mail/), calls.js, stun.js, agenda.js, papers.js, play.js, notices.js,
+                         surf.js (+ surf/: a Chrome per person behind a proxy). live.js + ws.js are the one live line
+app/public/os/           the desktop and its programs (kit.js is shared; `mount()` makes the page), loaded on first use; os.css, i18n-desk.js
+app/public/lib/          the programs' arithmetic, no DOM, tested in Node: office, formula, pivot, charts, path, pixels, chess, clean
 app/src/selfimprove.js   the self-improvement loop (si_* tables, playbook_versions); the Coach is AGT-COACH-001, mock answers [COACH];
                          public/views/loopmap.js draws it — the Company map's first tab and #/selfimprove
 app/public/app.js        the route table for the console (key → { title, render, poll })
@@ -169,8 +175,26 @@ app/test/                node:test files, one per area
   anything that moves money, touches a job, signs or leaves the building to the grave lists, and secrets to `HANDS`.
 - What the deputy does is audited as the person with `via: deputy#<id>` in the payload (`audit.withVia`); what the
   control room does by itself is audited as the system. Never swap them.
+- A file's text is a stranger's words: once the deputy has read one (`ctx.read`), file work goes on and anything
+  heavier waits for a yes. Do not widen that. A design is built from a brief; never let it take markup.
+- An order list on a file is atomic, and undo passes `onlyIf` so it cannot overwrite somebody's newer edit.
+- `RATE` in `public/lib/insight.js` names columns that are averaged, never added up: prices, percentages, ages.
+- Never put `dir` on an element placed with `inset-inline-start`: it resolves against its own direction, and numbers
+  in an Arabic sheet were drawn off the page. Put `dir` on a `<bdi>` inside.
+- A route that waits on anything is declared `async` in `api.js`, even when it only returns another function's promise:
+  otherwise it runs inside a transaction, answers 500 and rolls back after the call has left (`test/async-routes.test.js`).
+- The rotation test has a key file of its own (`ALPHACORE_KEY_FILE`). Never let a test rotate `data/master.key`.
+- An attribute missing from `SATTR` in `public/lib/clean.js` is lost from every drawing when it is opened, then saved.
+- Screenshots in `docs/screenshots/` come from a throwaway demo company with invented names, never from real data.
 - The deputy's page has no `poll`: the conversation keeps itself current, and a redraw would eat what is being typed.
 - A control check returns findings or throws; a throw is counted `unknown`. Never catch inside a check and return [].
+- Private means private: `dm` channels, mail and papers are never broadcast, audited with content, or readable by the
+  owner. Every query in `mail.js`, `papers.js` and the `dm` half of `chat.js` starts from who is asking.
+- A guest's socket (`client.guest`) hears its own room only. New broadcasts in `live.js` must skip guests.
+- Programs live in `.app[data-no-i18n]`: the DOM translation pass skips them, so every string there needs `t()` / `say()`.
+  A notice with a name inside it is matched by `AR_TOLD` in `i18n-desk.js`, not looked up.
+- Bare class names in `public/os/` collide across programs (`.pop` was both a notice and a 2048 tile). Prefix them.
+- Call chat is not echoed to its sender, and a one-to-one call ends six seconds after one side leaves.
 - `node -e "import('./src/…')"` without `ALPHACORE_DB` opens the real database. Set it first.
 - A connector that gains capabilities lists them in `added`; `seedConnectors` offers them to older installs only when
   their stored scopes still hold everything the driver had before.

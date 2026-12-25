@@ -21,9 +21,10 @@ import { t, lang, setLang, applyLang, translateDom, sectionName, divisionName } 
    wrong number for a menu. The sidebar carries what somebody is trying to do;
    every department keeps its page and its route, and sits behind exactly one
    group — checked by the launch audit, because a mapping that can rot will. */
-export const SURFACE_ORDER = ['ask', 'engineering', 'ship', 'work', 'approvals', 'company', 'intelligence', 'money', 'markets', 'assurance', 'people', 'world'];
+export const SURFACE_ORDER = ['ask', 'desk', 'engineering', 'ship', 'work', 'approvals', 'company', 'intelligence', 'money', 'markets', 'assurance', 'people', 'world'];
 export const CORE2_SURFACE_ORDER = ['e-people', 'e-time', 'e-money', 'e-records', 'e-ops', 'e-seam'];
 const ICON = {
+  desk: '<path d="M3.5 4.5h17v11.5h-17z"/><path d="M9 20h6M12 16v4"/><path d="M7 8h5v4H7z"/>',
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/>',
   mywork: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
   waiting: '<path d="M5 4.5h14v15l-7-3.2-7 3.2z"/><path d="M9 10.2l2.2 2.2 4-4.2"/>',
@@ -57,7 +58,7 @@ const ico = (id) => `<svg class="sx-ico" viewBox="0 0 24 24" aria-hidden="true" 
 const CHEV = '<svg class="sx-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>';
 
 export const SURFACE_LABEL = {
-  ask: 'Ask AlphaCore', engineering: 'Engineering', ship: 'Ship & run', work: 'Work', approvals: 'Decisions & gates', company: 'Company',
+  ask: 'Ask AlphaCore', desk: 'My desk', engineering: 'Engineering', ship: 'Ship & run', work: 'Work', approvals: 'Decisions & gates', company: 'Company',
   intelligence: 'Intelligence', money: 'Money', markets: 'Markets', assurance: 'Governance & assurance', people: 'People', world: 'World',
   all: 'All departments',
   'e-people': 'People & HR', 'e-time': 'Time & attendance', 'e-money': 'Payroll & spending', 'e-ops': 'Operations',
@@ -110,6 +111,7 @@ function buildNav() {
   const core1 = SURFACE_ORDER.filter((id) => id !== 'ask').map(groupHtml).join('');
   const core2 = CORE2_SURFACE_ORDER.map(groupHtml).join('');
   host.innerHTML = `
+    ${hasPermC('desk.use') ? item('#/desktop', 'desk', t('Desktop')) : ''}
     ${item('#/', 'home', t('Home'))}
     ${item('#/approvals', 'waiting', t('Waiting on you'), '<span class="sx-badge" id="nav-waiting"></span>', 'data-div="approvals-top"')}
     ${hasPermC('deputy.use') ? item('#/deputy', 'deputy', t('Your deputy')) : ''}
@@ -168,7 +170,7 @@ function applyCollapsed(on) {
 
 function markActiveNav() {
   const { key } = currentRoute();
-  const navKey = { '': 'home', approvals: 'waiting', ask: 'ask', mywork: 'mywork', departments: 'all', atlas: 'atlas', deputy: 'deputy', control: 'control', missions: 'missions', globe: 'globe' }[key];
+  const navKey = { '': 'home', desktop: 'desk', approvals: 'waiting', ask: 'ask', mywork: 'mywork', departments: 'all', atlas: 'atlas', deputy: 'deputy', control: 'control', missions: 'missions', globe: 'globe' }[key];
   document.querySelectorAll('#sx-nav .sx-item').forEach((a) => {
     const on = a.dataset.nav === navKey;
     a.classList.toggle('on', on);
@@ -341,11 +343,13 @@ export function initShell() {
       <a class="btn btn-ghost" style="justify-content:flex-start" href="#/mywork" role="menuitem">${esc(t('My work'))}</a>
       <a class="btn btn-ghost" style="justify-content:flex-start" href="#/me" role="menuitem">${esc(t('My workspace'))}</a>
       <a class="btn btn-ghost" style="justify-content:flex-start" href="#/settings" role="menuitem">${esc(t('Settings'))}</a>
+      <button class="btn btn-ghost" style="justify-content:flex-start" id="who-lock" type="button" role="menuitem">${esc(t('Lock the screen'))}</button>
       <button class="btn btn-ghost" style="justify-content:flex-start;color:var(--sx-bad)" id="who-out" type="button" role="menuitem">${esc(t('Sign out'))}</button>`;
     document.body.appendChild(m);
     const close = (e) => { if (!m.contains(e.target) && e.target.closest('#who-chip') === null) { m.remove(); document.removeEventListener('click', close, true); } };
     setTimeout(() => document.addEventListener('click', close, true));
     m.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => m.remove()));
+    $('#who-lock').addEventListener('click', async () => { m.remove(); (await import('/os/lock.js')).lock(); });
     $('#who-out').addEventListener('click', async () => {
       try { await api('/api/auth/logout', { method: 'POST', body: {} }); } catch { /* session gone anyway */ }
       localStorage.removeItem(TOKEN_KEY);
@@ -595,7 +599,7 @@ let labelSeq = 0;
 function paintBand() {
   const key = currentRoute().key;
   const sec = key ? CATALOG.sections.find((s) => routeOf(s.href) === key) : null;
-  if (!sec || view.querySelector('.dept-band')) return;
+  if (!sec || view.querySelector('.dept-band, .app, .desk')) return;
   const entDivs = CATALOG.enterprise?.divisions || [];
   const ent = entDivs.find((d) => d.departments.some((x) => x.id === sec.id));
   const div = ent || CATALOG.divisions.find((d) => d.id === sec.division);
@@ -646,6 +650,8 @@ export function afterRender() {
 
   for (const table of view.querySelectorAll('table')) {
     if (table.parentElement?.classList.contains('tscroll')) continue;
+    // A program looks after its own tables: a document's are the document.
+    if (table.closest('.app')) continue;
     const box = document.createElement('div');
     box.className = 'tscroll';
     table.replaceWith(box);
